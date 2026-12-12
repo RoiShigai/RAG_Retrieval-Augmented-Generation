@@ -13,6 +13,7 @@ class ChunkType(Enum):
 
     MARKDOWN_SECTION = "markdown_section"
     MARKDOWN_CODE_BLOCK = "markdown_code_block"
+    TEXT_SECTION = "text_section"
 
 
 class IdGenerator:

@@ -36,7 +36,7 @@ class RAG:
     def __init__(
             self,
             database: Path,
-            corpus: Path = Path("vllm-0.10.1"),
+            corpus: Path = Path("data/raw/vllm-0.10.1"),
             cache_directory: Path = Path("data/cache"),
             ) -> None:
         """ Init Method of the RAG Main Class """
@@ -77,6 +77,7 @@ class RAG:
             k: int) -> list[MinimalSource]:
         """Return source locations matching the query."""
         database_version = self.__database.get_database_version()
+        project_root = Path.cwd().resolve()
         print(f"database version: {time.perf_counter() - self.start}")
         cached = self.__cache.get_search_result(query, k, database_version)
         print(f"cache query: {time.perf_counter() - self.start}")
@@ -90,8 +91,9 @@ class RAG:
                 continue
             chunk = self.__database.get_chunk(*chunk_key)
             print(f"load chunk: {time.perf_counter() - self.start}")
+            relative_path = chunk.file_path.resolve().relative_to(project_root).as_posix()
             sources.append(MinimalSource.model_construct(
-                file_path=str(chunk.file_path),
+                file_path=str(f"data/raw/{relative_path}"),
                 first_character_index=chunk.start,
                 last_character_index=chunk.end,
             ))

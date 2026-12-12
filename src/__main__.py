@@ -3,7 +3,6 @@ from pathlib import Path
 from Helper import create_json_file
 import fire
 import sys
-import time
 
 
 def index(max_chunk_size):
@@ -73,16 +72,13 @@ def evaluate(
 
 def test() -> None:
     rag = RAG(Path("data/processed/database.db"))
-    #rag.index(Path("vllm-0.10.1/"))
-    #print("indexing...")
     res = rag.search("How to install on linux machine ?", 5)
     for r in res:
         print(r)
-    #rag.debug_db()
 
 
 try:
     fire.Fire()
-except Exception as e:
+except (Exception) as e:
     print(f"Catch {type(e).__name__}: {e}")
     sys.exit()

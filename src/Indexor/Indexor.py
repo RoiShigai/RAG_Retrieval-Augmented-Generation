@@ -1,5 +1,6 @@
 from .Chunker.FileChunker.MarkDownChunker import MarkDownChunker
 from .Chunker.FileChunker.PythonChunker import PythonChunker
+from .Chunker.FileChunker.TextChunker import TextChunker
 from .Chunker.Chunk import IdGenerator, Chunk
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from tqdm import tqdm
@@ -25,7 +26,7 @@ class Indexor:
         using reverse key into "project/data/processed"
     """
 
-    SUPPORTED_EXTENSION: set[str] = {".py", ".md"}
+    SUPPORTED_EXTENSION: set[str] = {".py", ".md", ".txt"}
 
     def __init__(
             self,
@@ -35,7 +36,8 @@ class Indexor:
         self.__id_generator = IdGenerator()
         self.__chunker = {
             ".py": PythonChunker(chunk_size, self.__id_generator),
-            ".md": MarkDownChunker(chunk_size, self.__id_generator)
+            ".md": MarkDownChunker(chunk_size, self.__id_generator),
+            ".txt": TextChunker(chunk_size, self.__id_generator)
         }
 
     def generate_chunks(
