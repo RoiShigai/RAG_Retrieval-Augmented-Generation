@@ -1,3 +1,22 @@
+PYTHON = uv run
+DATABASE = data/processed/database.db
+SAVE_DIR = data
+SRCH_RES = data/dataset_answer.json
+RESP_DIR = data
+ARG1 = $(word 2, $(MAKECMDGOALS))
+
+answer_data:
+	$(PYTHON) src answer_dataset --student_search_results_path=$(SRCH_RES) --save_directory=$(RESP_DIR)
+
+search_data:
+	$(PYTHON) src search_dataset --dataset_path=$(ARG1) --k=10 --save_directory=$(SAVE_DIR)
+
+index:
+	$(PYTHON) src index --max_chunk_size=500
+
 clean:
 	find . -type f -name '*.py[co]' -delete -o -type d -name __pycache__ -delete
 	rm -rf .mypy_cache .pytest_cache build dist *.egg-info
+
+fclean: clean
+	rm -rf data

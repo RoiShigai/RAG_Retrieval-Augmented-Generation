@@ -4,6 +4,7 @@ from pathlib import Path
 from src.Algorithm.Match import BM25Index
 from src.DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from src.Indexor.Indexor import Indexor
+from src.Indexor.Chunker.Chunk import ChunkType
 
 
 def test_reindex_keeps_tokens_for_unchanged_files(tmp_path: Path) -> None:
@@ -60,4 +61,20 @@ def test_indexing_mode_does_not_load_existing_chunks(tmp_path: Path) -> None:
 
     assert chunks == []
     assert database.get_all_chunks()
+    database.close()
+
+
+def test_indexor_chunks_and_persists_text_files(tmp_path: Path) -> None:
+    database = DataBaseHandler(tmp_path / "index.db")
+    source = tmp_path / "guide.txt"
+    source.write_text("A searchable text paragraph.\n\nAnother paragraph.")
+
+    chunks = Indexor(database).generate_chunks(tmp_path)
+    stored_chunks = database.get_all_chunks()
+
+    assert chunks
+    assert all(chunk.chunk_type is ChunkType.TEXT_SECTION for chunk in chunks)
+    assert any("searchable" in chunk.tokens for chunk in chunks)
+    assert any(chunk.chunk_type is ChunkType.TEXT_SECTION
+               for chunk in stored_chunks)
     database.close()

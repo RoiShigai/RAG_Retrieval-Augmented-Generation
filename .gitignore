@@ -446,14 +446,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
 moulinette
-datasets_public
-vllm-0.10.1
 en.subject.pdf
 test.py
 output
 rag_env
-data
-data/processed
-data/cache
 AGENTS.md

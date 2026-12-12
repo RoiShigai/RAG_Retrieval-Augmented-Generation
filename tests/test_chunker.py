@@ -1,6 +1,8 @@
 from src.Indexor.Chunker.FileChunker.PythonChunker import PythonChunker
 from src.Indexor.Chunker.FileChunker.MarkDownChunker import MarkDownChunker
+from src.Indexor.Chunker.FileChunker.TextChunker import TextChunker
 from src.Indexor.Chunker.Chunk import ChunkType, IdGenerator
+from src.Indexor.Chunker.Tokenizer.TextTokenizer import TextTokenizer
 from pathlib import Path
 
 MAX_CHUNK_SIZE = 2000
@@ -153,3 +155,67 @@ def test_markdown_overlap_handles_minimum_chunk_size(tmp_path: Path) -> None:
 
     assert chunks
     assert all(chunk.end - chunk.start <= 1 for chunk in chunks)
+
+
+def test_text_tokenizer_groups_paragraphs_and_preserves_source() -> None:
+    source = "First paragraph.\nContinued line.\n\nSecond paragraph.\n"
+
+    sections = TextTokenizer().parse(source)
+
+    assert len(sections) == 2
+    assert "".join(
+        source[section.start:section.end] for section in sections
+    ) == source
+    assert sections[0].start == 0
+    assert sections[-1].end == len(source)
+
+
+def test_text_chunker_packs_paragraphs_and_adds_context(
+        tmp_path: Path) -> None:
+    source = "First paragraph.\n\nSecond paragraph."
+    path = tmp_path / "plain-text.txt"
+    path.write_text(source)
+
+    chunks = TextChunker(100, IdGenerator()).chunk(path)
+
+    assert len(chunks) == 1
+    assert source[chunks[0].start:chunks[0].end] == source
+    assert chunks[0].chunk_type is ChunkType.TEXT_SECTION
+    assert "plain" in chunks[0].tokens
+    assert "text" in chunks[0].tokens
+    assert "second" in chunks[0].tokens
+
+
+def test_text_chunker_splits_on_sentences_with_bounded_ranges(
+        tmp_path: Path) -> None:
+    source = "First sentence here. Second sentence here. Third sentence here."
+    path = tmp_path / "sentences.txt"
+    path.write_text(source)
+
+    chunks = TextChunker(25, IdGenerator()).chunk(path)
+
+    assert len(chunks) > 1
+    assert all(chunk.end - chunk.start <= 25 for chunk in chunks)
+    assert all(
+        source[chunk.start:chunk.end].rstrip().endswith(".")
+        for chunk in chunks
+    )
+    assert chunks[0].start == 0
+    assert chunks[-1].end == len(source)
+    assert all(
+        previous.end == current.start
+        for previous, current in zip(chunks, chunks[1:])
+    )
+
+
+def test_text_chunker_keeps_long_tokens_searchable(
+        tmp_path: Path) -> None:
+    long_token = "unbrokenidentifier"
+    path = tmp_path / "long.txt"
+    path.write_text(long_token)
+
+    chunks = TextChunker(5, IdGenerator()).chunk(path)
+
+    assert len(chunks) > 1
+    assert all(chunk.end - chunk.start <= 5 for chunk in chunks)
+    assert all(long_token in chunk.tokens for chunk in chunks)

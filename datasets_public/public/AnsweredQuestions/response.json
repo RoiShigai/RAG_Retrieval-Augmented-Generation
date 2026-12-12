@@ -1,0 +1,575 @@
+{
+    "search_results": [
+        {
+            "question_id": "189c8b8a-e59c-4fca-92ad-c02df42cbe40",
+            "question": "What activation formats does the fused batched MoE layer return in vLLM?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/batched_triton_or_deep_gemm_moe.py",
+                    "first_character_index": 2519,
+                    "last_character_index": 3346
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/design/fused_moe_modular_kernel.md",
+                    "first_character_index": 10666,
+                    "last_character_index": 11634
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/cutlass_moe.py",
+                    "first_character_index": 24974,
+                    "last_character_index": 25620
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/fused_batched_moe.py",
+                    "first_character_index": 20236,
+                    "last_character_index": 20775
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/fused_batched_moe.py",
+                    "first_character_index": 28430,
+                    "last_character_index": 28969
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/batched_deep_gemm_moe.py",
+                    "first_character_index": 7045,
+                    "last_character_index": 7584
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/lora/models.py",
+                    "first_character_index": 1888,
+                    "last_character_index": 2337
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/design/fused_moe_modular_kernel.md",
+                    "first_character_index": 17817,
+                    "last_character_index": 18260
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/moe/modular_kernel_tools/mk_objects.py",
+                    "first_character_index": 107,
+                    "last_character_index": 1026
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/flashinfer_cutlass_moe.py",
+                    "first_character_index": 2644,
+                    "last_character_index": 3177
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe fused batched MoE layer returns the activation formats as `mk.FusedMoEActivationFormat.BatchedExperts` for both input and output."
+        },
+        {
+            "question_id": "02789461-05fd-435d-9673-91606102d6c9",
+            "question": "What are the default values for FP8_MIN and FP8_MAX constants in vLLM's triton_flash_attention module?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/moe/test_deepep_deepgemm_moe.py",
+                    "first_character_index": 3136,
+                    "last_character_index": 3190
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/moe/test_deepep_deepgemm_moe.py",
+                    "first_character_index": 3302,
+                    "last_character_index": 3368
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/quantization/utils/fp8_utils.py",
+                    "first_character_index": 14819,
+                    "last_character_index": 15661
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/test_triton_flash_attention.py",
+                    "first_character_index": 107,
+                    "last_character_index": 649
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/moe/test_triton_moe_ptpc_fp8.py",
+                    "first_character_index": 4164,
+                    "last_character_index": 5097
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/fused_moe/batched_deep_gemm_moe.py",
+                    "first_character_index": 3312,
+                    "last_character_index": 3391
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/benchmarks/kernels/benchmark_w8a8_block_fp8.py",
+                    "first_character_index": 5575,
+                    "last_character_index": 6553
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/quant_utils.py",
+                    "first_character_index": 6195,
+                    "last_character_index": 7159
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/kernels/quantization/test_block_fp8.py",
+                    "first_character_index": 2490,
+                    "last_character_index": 3428
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/quantization/utils/fp8_utils.py",
+                    "first_character_index": 14372,
+                    "last_character_index": 14814
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe default values for FP8_MIN and FP8_MAX constants in vLLM's triton_flash_attention module are not explicitly provided in the context. However, based on the information retrieved, the FP8_MIN and FP8_MAX values are set to the minimum and maximum values of the float8_e4m3fn data type."
+        },
+        {
+            "question_id": "e852801e-b909-4360-82ea-cedb2a1be919",
+            "question": "What determines whether vLLM's sampler returns Pythonized results or deferred Pythonization arguments?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 21736,
+                    "last_character_index": 22600
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 46094,
+                    "last_character_index": 46163
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 12892,
+                    "last_character_index": 12935
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 12595,
+                    "last_character_index": 12660
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 46549,
+                    "last_character_index": 46593
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 46729,
+                    "last_character_index": 46803
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 27674,
+                    "last_character_index": 28489
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 46259,
+                    "last_character_index": 46320
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 46423,
+                    "last_character_index": 46475
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+                    "first_character_index": 12777,
+                    "last_character_index": 12853
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe determination of whether vLLM's sampler returns Pythonized results or deferred Pythonization arguments is based on whether the sampling metadata skips the GPU-to-CPU sync. If the metadata skips this, the results are returned as Pythonized, otherwise, they are deferred."
+        },
+        {
+            "question_id": "0d29b0e8-686c-41b7-9a48-50f8e4bc63de",
+            "question": "What's the default value of trust_remote_code in vLLM's LLM class constructor?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/entrypoints/llm.py",
+                    "first_character_index": 12885,
+                    "last_character_index": 12934
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/processor.py",
+                    "first_character_index": 5290,
+                    "last_character_index": 6252
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/processor.py",
+                    "first_character_index": 4052,
+                    "last_character_index": 4116
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/config.py",
+                    "first_character_index": 16279,
+                    "last_character_index": 16351
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/processor.py",
+                    "first_character_index": 6967,
+                    "last_character_index": 7963
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/conftest.py",
+                    "first_character_index": 26833,
+                    "last_character_index": 26882
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/tokenizer.py",
+                    "first_character_index": 9057,
+                    "last_character_index": 9136
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/worker_base.py",
+                    "first_character_index": 19682,
+                    "last_character_index": 19757
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/tokenizer.py",
+                    "first_character_index": 8293,
+                    "last_character_index": 8346
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/transformers_utils/processor.py",
+                    "first_character_index": 3008,
+                    "last_character_index": 3061
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe default value of `trust_remote_code` in vLLM's LLM class constructor is `False`."
+        },
+        {
+            "question_id": "4235480a-cd9e-42a5-a852-b562386a83a3",
+            "question": "What determines the values in cudagraph_inputs_embeds when capturing CUDA graph shapes in vLLM's ModelRunner?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 64136,
+                    "last_character_index": 64181
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 64415,
+                    "last_character_index": 64460
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 64773,
+                    "last_character_index": 64833
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/compilation/cuda_graph.py",
+                    "first_character_index": 5727,
+                    "last_character_index": 5792
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/usage/troubleshooting.md",
+                    "first_character_index": 4508,
+                    "last_character_index": 5023
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 86251,
+                    "last_character_index": 86296
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 86836,
+                    "last_character_index": 86888
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 88061,
+                    "last_character_index": 88109
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/compilation/monitor.py",
+                    "first_character_index": 1460,
+                    "last_character_index": 1930
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/worker/model_runner.py",
+                    "first_character_index": 73956,
+                    "last_character_index": 74010
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe values in `cudagraph_inputs_embeds` are determined by the `inputs_embeds` parameter passed to the model."
+        },
+        {
+            "question_id": "6ffdf5f6-fcd3-4d11-8227-8bedd9b33296",
+            "question": "What conditions must be met for vLLM's ModelRunner to use CUDA graphs instead of the regular model?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/design/plugin_system.md",
+                    "first_character_index": 3806,
+                    "last_character_index": 4315
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/usage/troubleshooting.md",
+                    "first_character_index": 10434,
+                    "last_character_index": 11059
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/design/multiprocessing.md",
+                    "first_character_index": 7440,
+                    "last_character_index": 7865
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/design/multiprocessing.md",
+                    "first_character_index": 174,
+                    "last_character_index": 608
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/contributing/model/basic.md",
+                    "first_character_index": 514,
+                    "last_character_index": 1514
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/examples/others/logging_configuration.md",
+                    "first_character_index": 834,
+                    "last_character_index": 1830
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/models/supported_models.md",
+                    "first_character_index": 1191,
+                    "last_character_index": 2190
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/config/__init__.py",
+                    "first_character_index": 9240,
+                    "last_character_index": 10226
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/models/pooling_models.md",
+                    "first_character_index": 701,
+                    "last_character_index": 1684
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/conftest.py",
+                    "first_character_index": 25349,
+                    "last_character_index": 25958
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nvLLM can use CUDA graphs if the model supports the `enable_chunked_prefill` option and the device is set to a GPU. The default value for this option is `False`, so you must explicitly set it to `True` to enable the use of CUDA graphs."
+        },
+        {
+            "question_id": "c854f979-7900-4772-86c6-f95715529e2d",
+            "question": "What is the default timeout value for vLLM RPC operations?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/features/quantization/inc.md",
+                    "first_character_index": 2212,
+                    "last_character_index": 2526
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/.buildkite/nightly-benchmarks/README.md",
+                    "first_character_index": 1372,
+                    "last_character_index": 2372
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/examples/others/logging_configuration.md",
+                    "first_character_index": 834,
+                    "last_character_index": 1830
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/tests/v1/kv_connector/nixl_integration/test_disagg_accuracy.py",
+                    "first_character_index": 951,
+                    "last_character_index": 1906
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/engine/async_llm_engine.py",
+                    "first_character_index": 44833,
+                    "last_character_index": 45295
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/engine/multiprocessing/client.py",
+                    "first_character_index": 13703,
+                    "last_character_index": 14680
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/envs.py",
+                    "first_character_index": 26400,
+                    "last_character_index": 26424
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/engine/async_llm.py",
+                    "first_character_index": 24425,
+                    "last_character_index": 24851
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/examples/others/logging_configuration.md",
+                    "first_character_index": 5059,
+                    "last_character_index": 5465
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/docs/usage/reproducibility.md",
+                    "first_character_index": 1741,
+                    "last_character_index": 2397
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe default timeout value for vLLM RPC operations is set in the environment variable `VLLM_RPC_TIMEOUT` and is specified in microseconds. The default value is 600000 microseconds, which equals 10 minutes."
+        },
+        {
+            "question_id": "48891f49-3fe1-42f9-8bce-4fc4c8027428",
+            "question": "What does the Gemma3ForCausalLM constructor assert about the tie_word_embeddings configuration?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/falcon.py",
+                    "first_character_index": 19515,
+                    "last_character_index": 19578
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/falcon_h1.py",
+                    "first_character_index": 22960,
+                    "last_character_index": 23022
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/qwen3.py",
+                    "first_character_index": 11100,
+                    "last_character_index": 11143
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/qwen3_moe.py",
+                    "first_character_index": 25947,
+                    "last_character_index": 25991
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/registry.py",
+                    "first_character_index": 3339,
+                    "last_character_index": 3397
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/granite.py",
+                    "first_character_index": 17806,
+                    "last_character_index": 17849
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/mamba.py",
+                    "first_character_index": 8989,
+                    "last_character_index": 9028
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/llama.py",
+                    "first_character_index": 21682,
+                    "last_character_index": 21725
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/arcee.py",
+                    "first_character_index": 15413,
+                    "last_character_index": 15456
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/models/nemotron.py",
+                    "first_character_index": 19076,
+                    "last_character_index": 19119
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe Gemma3ForCausalLM constructor asserts that the `tie_word_embeddings` configuration is required."
+        },
+        {
+            "question_id": "0d9b0dbb-a25d-47eb-b35b-ce02e23fda2b",
+            "question": "What value is passed for ngroups when has_groups is False in the _bmm_chunk_fwd_kernel call?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_bmm.py",
+                    "first_character_index": 7762,
+                    "last_character_index": 8639
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_bmm.py",
+                    "first_character_index": 7038,
+                    "last_character_index": 7757
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_bmm.py",
+                    "first_character_index": 6039,
+                    "last_character_index": 7009
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/mamba_utils.py",
+                    "first_character_index": 4420,
+                    "last_character_index": 4830
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py",
+                    "first_character_index": 18715,
+                    "last_character_index": 18742
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_chunk_state.py",
+                    "first_character_index": 22464,
+                    "last_character_index": 22495
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py",
+                    "first_character_index": 6462,
+                    "last_character_index": 6489
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py",
+                    "first_character_index": 7935,
+                    "last_character_index": 7954
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py",
+                    "first_character_index": 10644,
+                    "last_character_index": 10679
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py",
+                    "first_character_index": 6121,
+                    "last_character_index": 6137
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nWhen `has_groups` is False, the value passed for `ngroups` is not specified in the context. However, based on the provided information, the `ngroups` parameter is used in the `_bmm_chunk_fwd_kernel` call when `has_groups` is False. The exact value is not explicitly mentioned in the context."
+        },
+        {
+            "question_id": "442c5e35-6424-4acf-8e79-f6da53e478b0",
+            "question": "What is the default cudagraph_support value for TritonAttentionMetadataBuilder?",
+            "retrieved_sources": [
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/worker/gpu_model_runner.py",
+                    "first_character_index": 131579,
+                    "last_character_index": 131650
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/mla/flashmla.py",
+                    "first_character_index": 1845,
+                    "last_character_index": 1937
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/flash_attn.py",
+                    "first_character_index": 6781,
+                    "last_character_index": 6907
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/mla/rocm_aiter_mla.py",
+                    "first_character_index": 2278,
+                    "last_character_index": 2384
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/worker/gpu_model_runner.py",
+                    "first_character_index": 131650,
+                    "last_character_index": 131709
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/flashinfer.py",
+                    "first_character_index": 6972,
+                    "last_character_index": 7126
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/mamba2_attn.py",
+                    "first_character_index": 3303,
+                    "last_character_index": 3457
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/triton_attn.py",
+                    "first_character_index": 3663,
+                    "last_character_index": 3664
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/triton_attn.py",
+                    "first_character_index": 3969,
+                    "last_character_index": 3970
+                },
+                {
+                    "file_path": "/home/roishigai/Documents/Work/RageAgainstTheMachine/RAG/vllm-0.10.1/vllm/v1/attention/backends/triton_attn.py",
+                    "first_character_index": 4014,
+                    "last_character_index": 4015
+                }
+            ],
+            "answer": "<think>\n\n</think>\n\nThe default cudagraph_support value for TritonAttentionMetadataBuilder is `AttentionCGSupport.UNIFORM_SINGLE_TOKEN_DECODE`."
+        }
+    ],
+    "k": 10
+}

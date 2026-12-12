@@ -1,40 +1,28 @@
 {
 	"rag_questions": [
 		{
-			"question": "How to setup Vllm?",
-			"question_id": "q1"
+		  "question_id": "17526382-7764-4120-b5e8-2d3726b8a4da",
+		  "question": "What HTTP endpoint is used to dynamically load a LoRA adapter in vLLM?"
 		},
 		{
-			"question": "How to use multiple model ?",
-			"question_id": "q2"
+		  "question_id": "cc83c230-099f-4c11-aeab-8c09715c5942",
+		  "question": "What command can be used to evaluate the accuracy of a quantized model using lm_eval with vLLM?"
 		},
 		{
-			"question": "How to configure the server ?",
-			"question_id": "q3"
+		  "question_id": "5ea5c01a-c953-4477-ae3a-978e20bd73b8",
+		  "question": "What method does vLLM's LLM class provide for generating embedding vectors from prompts?"
 		},
 		{
-			"question": "How to contribute to Vllm project ?",
-			"question_id": "q4"
+		  "question_id": "7c43f334-9999-42b3-935f-11320dc75270",
+		  "question": "What hardware platforms does vLLM support?"
 		},
 		{
-			"question": "Which version of Cuda needs to be used to run a Vllm project ?",
-			"question_id": "q5"
+		  "question_id": "81e37f26-1203-40ad-a848-764d187d083f",
+		  "question": "What are the differences between mm_kwargs and tok_kwargs when using the _call_hf_processor method in vLLM multimodal processing?"
 		},
 		{
-			"question": "How many model can be run on an OpenAI server ?",
-			"question_id": "q6"
-		},
-		{
-			"question": "What is the minimal specs needed to run a OpenAI server ?",
-			"question_id": "q7"
-		},
-		{
-			"question": "How to run the test suit of Vllm ?",
-			"question_id": "q8"
-		},
-		{
-			"question": "What is the longest test in the corpus ?",
-			"question_id": "q9"
+		  "question_id": "716dd176-b2d7-4613-825a-4ac84b01aab7",
+		  "question": "Where can I find information about using generative models in vLLM?"
 		}
 	]
 }
