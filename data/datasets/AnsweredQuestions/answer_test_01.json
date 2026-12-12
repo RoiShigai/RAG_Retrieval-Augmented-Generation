@@ -69,20 +69,6 @@
 		  ],
 		  "difficulty": "synthetic",
 		  "is_valid": true
-		},
-		{
-		  "question_id": "716dd176-b2d7-4613-825a-4ac84b01aab7",
-		  "question": "Where can I find information about using generative models in vLLM?",
-		  "answer": "Information about using generative models in vLLM can be found on the generative models page, as referenced in the supported models documentation.",
-		  "sources": [
-			{
-			  "file_path": "data/raw/vllm-0.10.1/docs/models/supported_models.md",
-			  "first_character_index": 12252,
-			  "last_character_index": 12366
-			}
-		  ],
-		  "difficulty": "synthetic",
-		  "is_valid": true
 		}
 	]
 }

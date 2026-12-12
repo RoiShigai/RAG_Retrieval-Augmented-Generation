@@ -1,0 +1,704 @@
+{
+  "rag_questions": [
+		{
+		  "question_id": "17526382-7764-4120-b5e8-2d3726b8a4da",
+		  "question": "What HTTP endpoint is used to dynamically load a LoRA adapter in vLLM?",
+		  "answer": "The `/v1/load_lora_adapter` endpoint is used to dynamically load a LoRA adapter in vLLM. You send a POST request to this endpoint with the adapter's name and path in the JSON payload.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/lora.md",
+			  "first_character_index": 4695,
+			  "last_character_index": 6098
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "cc83c230-099f-4c11-aeab-8c09715c5942",
+		  "question": "What command can be used to evaluate the accuracy of a quantized model using lm_eval with vLLM?",
+		  "answer": "You can use `lm_eval --model vllm --model_args pretrained=\"./path-to-quantized-model\",add_bos_token=true --tasks gsm8k --num_fewshot 5 --limit 250 --batch_size 'auto'` to evaluate quantized models in vLLM, making sure to include the `add_bos_token=True` argument as quantized models can be sensitive to the presence of the BOS token.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/quantization/int8.md",
+			  "first_character_index": 2439,
+			  "last_character_index": 4084
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "5ea5c01a-c953-4477-ae3a-978e20bd73b8",
+		  "question": "What method does vLLM's LLM class provide for generating embedding vectors from prompts?",
+		  "answer": "The `LLM.embed` method, which outputs an embedding vector for each prompt and is primarily designed for embedding models in vLLM's pooling models functionality.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/models/pooling_models.md",
+			  "first_character_index": 3619,
+			  "last_character_index": 4765
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "7c43f334-9999-42b3-935f-11320dc75270",
+		  "question": "What hardware platforms does vLLM support?",
+		  "answer": "vLLM supports NVIDIA GPUs (full support), AMD GPUs, Intel GPUs, TPUs, and CPUs (x86_64/aarch64 with full support, MacOS with limited support). Additional hardware platforms are available through plugins like vllm-ascend, vllm-spyre, vllm-gaudi, and vllm-openvino.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/usage/v1_guide.md",
+			  "first_character_index": 3311,
+			  "last_character_index": 4170
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "81e37f26-1203-40ad-a848-764d187d083f",
+		  "question": "What are the differences between mm_kwargs and tok_kwargs when using the _call_hf_processor method in vLLM multimodal processing?",
+		  "answer": "In vLLM's multimodal processing, mm_kwargs is used to both initialize and call the HuggingFace processor, while tok_kwargs is only used to call the HuggingFace processor. This distinction allows for different parameter handling during processor initialization versus execution phases.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/model/multimodal.md",
+			  "first_character_index": 24856,
+			  "last_character_index": 25721
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "716dd176-b2d7-4613-825a-4ac84b01aab7",
+		  "question": "Where can I find information about using generative models in vLLM?",
+		  "answer": "Information about using generative models in vLLM can be found on the generative models page, as referenced in the supported models documentation.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/models/supported_models.md",
+			  "first_character_index": 12252,
+			  "last_character_index": 12366
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "29a0969f-e8f1-44ee-ada8-3824a1f62360",
+		  "question": "How is the number of placeholder feature tokens for an image calculated in vLLM's multimodal implementation?",
+		  "answer": "The number of placeholder feature tokens for an image is calculated as `(image_size // patch_size) ** 2 + 1`, where the formula represents the number of patches plus one additional token for the class embedding. This calculation is implemented in the `get_num_image_tokens` method within vLLM's multimodal model contribution guidelines.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/model/multimodal.md",
+			  "first_character_index": 9837,
+			  "last_character_index": 11737
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "5fcddb53-d6d0-4ef2-a4bf-b69790561af2",
+		  "question": "What parallelism strategy does vLLM support for large-scale deployment of Mixture of Experts models?",
+		  "answer": "vLLM supports large-scale deployment combining Data Parallel attention with Expert or Tensor Parallel MoE layers for distributed serving of Mixture of Experts models.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/serving/parallelism_scaling.md",
+			  "first_character_index": 2554,
+			  "last_character_index": 2949
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "07f706fd-0dcc-4a56-a5ac-cd94ad1c8185",
+		  "question": "How do you achieve reproducible results in vLLM?",
+		  "answer": "To achieve reproducible results in vLLM, you need to turn off multiprocessing for V1 by setting `VLLM_ENABLE_V1_MULTIPROCESSING=0` or set the global seed for V0. Note that vLLM does not guarantee reproducibility by default for performance reasons, and reproducibility only works on the same hardware and vLLM version.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/usage/reproducibility.md",
+			  "first_character_index": 0,
+			  "last_character_index": 849
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "2afc1d73-f2a8-410f-ac60-e7721be5094b",
+		  "question": "Where can I find vLLM setup and installation instructions for Google TPU?",
+		  "answer": "The setup and installation instructions for Google TPU can be found in the getting_started/installation/google_tpu.md documentation section.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/configuration/tpu.md",
+			  "first_character_index": 114,
+			  "last_character_index": 243
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "b336583e-9dcd-44cc-aa87-a2337f0f2d7d",
+		  "question": "What parameter does vLLM set according to different quantization schemes to support weight quantization in linear layers?",
+		  "answer": "vLLM sets the `linear_method` parameter according to different quantization schemes to support weight quantization in linear layers.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/model/basic.md",
+			  "first_character_index": 5934,
+			  "last_character_index": 6110
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "452261bc-6ce4-469e-a9b2-fcddbe26b944",
+		  "question": "What is the main configuration object that is passed around in vLLM's class hierarchy?",
+		  "answer": "The VllmConfig class is the main configuration object that is passed around in vLLM's class hierarchy, containing all necessary information for the various classes in the architecture.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/arch_overview.md",
+			  "first_character_index": 4810,
+			  "last_character_index": 6139
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "48c25d8b-d2f1-4c65-ace8-fcf586a38afb",
+		  "question": "How do you build and run a vLLM Docker image for s390x CPU architecture?",
+		  "answer": "Build the Docker image using `docker build -f docker/Dockerfile.s390x --tag vllm-cpu-env .`, then run it with `docker run --rm --privileged true --shm-size 4g -p 8000:8000 -e VLLM_CPU_KVCACHE_SPACE=<KV cache space> -e VLLM_CPU_OMP_THREADS_BIND=<CPU cores for inference> vllm-cpu-env --model meta-llama/Llama-3.2-1B-Instruct --dtype float` for s390x CPU systems.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/cpu/s390x.inc.md",
+			  "first_character_index": 2452,
+			  "last_character_index": 3126
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "4d0f06a5-e010-4b6a-bc27-35d2c75eb39f",
+		  "question": "What interface should a multimodal model class inherit from in vLLM?",
+		  "answer": "A multimodal model class in vLLM should inherit from the `SupportsMultiModal` interface, which is imported from `vllm.model_executor.models.interfaces`. This is required when implementing multimodal models that can handle both text and image inputs.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/model/multimodal.md",
+			  "first_character_index": 5126,
+			  "last_character_index": 5539
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "d7e28c25-761b-48a0-ade1-a5e459999fe2",
+		  "question": "What is stored in the logits array during the qk_max calculation in vLLM's paged attention implementation?",
+		  "answer": "In vLLM's paged attention implementation, the logits array initially stores the qk (query-key) dot product results before they are normalized to softmax values. The logits array is allocated in shared memory with a size equal to the number of context tokens, and each thread group sets values for its assigned context tokens.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/paged_attention.md",
+			  "first_character_index": 13161,
+			  "last_character_index": 14568
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "65078294-e236-4983-b9be-068e8816d9df",
+		  "question": "How do you use GPTQModel quantized models with vLLM's Python API?",
+		  "answer": "GPTQModel quantized models can be used directly through vLLM's LLM entrypoint by specifying the model name when creating the LLM instance, such as `llm = LLM(model=\"ModelCloud/DeepSeek-R1-Distill-Qwen-7B-gptqmodel-4bit-vortex-v2\")`, then using the standard generate() method with sampling parameters.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/quantization/gptqmodel.md",
+			  "first_character_index": 2975,
+			  "last_character_index": 4032
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "a3ee1a66-4718-4f65-a9d9-ca12cc4c876d",
+		  "question": "How can you manually set the attention backend in vLLM?",
+		  "answer": "You can manually set the attention backend in vLLM by configuring the environment variable `VLLM_ATTENTION_BACKEND` to one of these options: `FLASH_ATTN`, `FLASHINFER`, or `XFORMERS`.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/quickstart.md",
+			  "first_character_index": 10780,
+			  "last_character_index": 11525
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "54131f31-356c-476c-a227-ecab17e95978",
+		  "question": "What is the fastest matrix multiplication kernel in vLLM's torch compile autotuning for an 8x2048 by 2048x3072 matrix multiplication?",
+		  "answer": "triton_mm_4 is the fastest kernel with 0.0130 ms execution time and 100.0% accuracy in vLLM's torch compile autotuning benchmarks.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/torch_compile.md",
+			  "first_character_index": 10307,
+			  "last_character_index": 12199
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "598c5d47-56a5-4cc6-8c01-fab2b02c221d",
+		  "question": "How do you pass audio inputs to vLLM for multimodal inference?",
+		  "answer": "You pass a tuple `(array, sampling_rate)` to the `'audio'` field of the multi-modal dictionary in vLLM.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/multimodal_inputs.md",
+			  "first_character_index": 8690,
+			  "last_character_index": 8877
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "f17a76af-6ca5-4fee-b80f-8f969e6c2585",
+		  "question": "What are the key capabilities of Ray Serve LLM for vLLM deployment?",
+		  "answer": "Ray Serve LLM provides three key capabilities for vLLM deployment: it exposes both OpenAI-compatible HTTP API and Pythonic API, scales from single GPU to multi-node cluster without code changes, and offers observability and autoscaling policies through Ray dashboards and metrics.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/serving/openai_compatible_server.md",
+			  "first_character_index": 27171,
+			  "last_character_index": 27920
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "a4aa0cc8-ab95-4c66-af21-77bb9774e4b7",
+		  "question": "How can you view Nsight Systems profiles in vLLM?",
+		  "answer": "You can view Nsight Systems profiles either as summaries in the CLI using `nsys stats [profile-file]` or in the GUI by installing Nsight locally following the directions from NVIDIA's get-started guide.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/profiling.md",
+			  "first_character_index": 4932,
+			  "last_character_index": 5306
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "90939e22-7490-40f0-9cad-3cd8173a6c95",
+		  "question": "What quantization parameter should be specified when loading a Quark quantized model in vLLM?",
+		  "answer": "When loading a Quark quantized model in vLLM, you should specify `quantization='quark'` as a parameter in the LLM constructor.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/quantization/quark.md",
+			  "first_character_index": 6638,
+			  "last_character_index": 8031
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "74de08d1-3bf7-43de-a74c-1eac844bc063",
+		  "question": "How do you enable GPUDirect RDMA in vLLM using Docker?",
+		  "answer": "To enable GPUDirect RDMA in vLLM using Docker, run the container with `--ipc=host`, `--shm-size=16G`, and mount `/dev/shm` using `-v /dev/shm:/dev/shm`. This configuration provides the necessary shared memory and IPC settings for GPUDirect RDMA functionality in vLLM's parallelism scaling.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/serving/parallelism_scaling.md",
+			  "first_character_index": 8767,
+			  "last_character_index": 10579
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "d1501d52-b446-4c93-b66e-bea705efbe94",
+		  "question": "What git commit should I checkout when installing Triton flash attention for ROCm with vLLM?",
+		  "answer": "You should checkout commit e5be006 when installing Triton flash attention for ROCm with vLLM.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/gpu/rocm.inc.md",
+			  "first_character_index": 786,
+			  "last_character_index": 2783
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "251e3c3f-d368-4e71-85dd-c20013fedebd",
+		  "question": "What is the purpose of vLLM's plugin system?",
+		  "answer": "vLLM's plugin system allows users to extend vLLM with custom features without modifying the vLLM codebase, addressing frequent community requests for extensibility.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/plugin_system.md",
+			  "first_character_index": 0,
+			  "last_character_index": 947
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "d56e34ca-85e9-4199-b4b7-24f6440318f5",
+		  "question": "How can you check if a model is natively supported in vLLM?",
+		  "answer": "You can check the `config.json` file inside the Hugging Face repository - if the `\"architectures\"` field contains a model architecture listed in vLLM's supported models documentation, then it should be natively supported.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/models/supported_models.md",
+			  "first_character_index": 6684,
+			  "last_character_index": 8464
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "4bf223ec-d359-4252-8930-a65db8afcfd1",
+		  "question": "What backends does vLLM support for generating structured outputs?",
+		  "answer": "vLLM supports xgrammar and guidance as backends for generating structured outputs.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/structured_outputs.md",
+			  "first_character_index": 0,
+			  "last_character_index": 309
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "44c05b2c-beec-474d-ad77-8321c26a29a9",
+		  "question": "What minimum CUDA compiler version is required for building cutlass_scaled_mm kernels for Blackwell SM100 in vLLM?",
+		  "answer": "CUDA compiler version 12.8 or later is required for building cutlass_scaled_mm kernels for Blackwell SM100 (c3x/CUTLASS 3.x) in vLLM's CMake build configuration.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/CMakeLists.txt",
+			  "first_character_index": 17949,
+			  "last_character_index": 19384
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "8b40c55a-1e2e-4865-834b-167932a5097f",
+		  "question": "What Python environment manager is recommended for vLLM installation?",
+		  "answer": "uv is the recommended Python environment manager for vLLM installation, as it is described as a very fast Python environment manager for creating and managing Python environments.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/python_env_setup.inc.md",
+			  "first_character_index": 0,
+			  "last_character_index": 412
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "22777170-ee96-4628-89f2-2c0e94fd7f20",
+		  "question": "What runner parameter is required when serving the DSE-Qwen2-MRL model in vLLM?",
+		  "answer": "The `--runner pooling` parameter is required when serving the DSE-Qwen2-MRL model in vLLM's OpenAI-compatible server.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/serving/openai_compatible_server.md",
+			  "first_character_index": 11812,
+			  "last_character_index": 12626
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "87790ff0-09f3-4aa6-8f8e-83180ded4c40",
+		  "question": "What is the minimum version of bitsandbytes required for vLLM quantization?",
+		  "answer": "The minimum version of bitsandbytes required for vLLM quantization is 0.46.1, which can be installed using `pip install bitsandbytes>=0.46.1`.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/quantization/bnb.md",
+			  "first_character_index": 0,
+			  "last_character_index": 1744
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "31c0d1fa-b91b-4b9e-b616-19476a4485b0",
+		  "question": "How can you make a vLLM model compatible with both old and new versions of vLLM?",
+		  "answer": "You can create two model classes - one that inherits from the old model and uses individual config parameters, and another that uses VllmConfig. Then use version checking with packaging.version to conditionally assign the appropriate class based on whether the vLLM version is 0.6.4 or higher.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/arch_overview.md",
+			  "first_character_index": 7948,
+			  "last_character_index": 8684
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "2d8e04da-8f89-4654-bc2d-118a3aa3512e",
+		  "question": "What is the primary motivation behind the Modular Kernel framework in vLLM's FusedMoE implementation?",
+		  "answer": "The Modular Kernel framework addresses the intractable number of ways FusedMoE operations can be combined by grouping operations into logical components, making combinations manageable, preventing code duplication, and decoupling All2All Dispatch & Combine implementations from FusedMoE implementations for independent development.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/fused_moe_modular_kernel.md",
+			  "first_character_index": 1786,
+			  "last_character_index": 2707
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "8e131a8f-7466-42a7-bd76-a1bb5f32f988",
+		  "question": "How many inner iterations does a warp need to handle a whole block of value tokens in vLLM's paged attention when BLOCK_SIZE is 16, V_VEC_SIZE is 8, HEAD_SIZE is 128, and WARP_SIZE is 32?",
+		  "answer": "A warp needs 8 inner iterations to handle a whole block of value tokens in vLLM's paged attention implementation, calculated as 128 * 16 / 256 where 256 equals WARP_SIZE * V_VEC_SIZE.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/design/paged_attention.md",
+			  "first_character_index": 17270,
+			  "last_character_index": 18521
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "2fca0ee8-4ffa-4d5a-a15d-cce139f08f38",
+		  "question": "What endpoint does vLLM use to expose production metrics?",
+		  "answer": "vLLM exposes production metrics via the `/metrics` endpoint on the vLLM OpenAI compatible API server.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/usage/metrics.md",
+			  "first_character_index": 0,
+			  "last_character_index": 1840
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "2a165588-2d3d-4d50-9516-0efa08fd7900",
+		  "question": "How do you build and install vLLM from source for AWS Neuron?",
+		  "answer": "To build vLLM from source for AWS Neuron, clone the vLLM repository, install the Neuron requirements, and build with the NEURON target device: `git clone https://github.com/vllm-project/vllm.git && cd vllm && pip install -U -r requirements/neuron.txt && VLLM_TARGET_DEVICE=\"neuron\" pip install -e .`",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/aws_neuron.md",
+			  "first_character_index": 2222,
+			  "last_character_index": 3908
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "3aff1593-e6cf-45ab-8cba-8858d3f98b06",
+		  "question": "What are the two main reasons for using disaggregated prefilling in vLLM?",
+		  "answer": "The two main reasons for using disaggregated prefilling in vLLM are: 1) tuning time-to-first-token (TTFT) and inter-token-latency (ITL) separately by putting prefill and decode phases in different vLLM instances with different parallel strategies, and 2) controlling tail ITL by preventing prefill jobs from being inserted during decoding, which reduces tail latency more reliably than chunked prefill approaches.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/disagg_prefill.md",
+			  "first_character_index": 0,
+			  "last_character_index": 1114
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "b8006621-c08c-4ada-a80b-586fc3e5b4e9",
+		  "question": "Where can I find information about debugging distributed vLLM deployments?",
+		  "answer": "Information about distributed debugging can be found in the \"Troubleshooting distributed deployments\" section of the vLLM documentation, specifically in the distributed_troubleshooting.md file under the parallelism and scaling documentation.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/serving/parallelism_scaling.md",
+			  "first_character_index": 11003,
+			  "last_character_index": 11170
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "5c579258-59df-4bc6-af98-2a13f57d7b70",
+		  "question": "How do you configure default multimodal LoRAs when starting the vLLM server?",
+		  "answer": "You can pass a JSON dictionary using the `--default-mm-loras` flag mapping modalities to LoRA model IDs, for example: `--default-mm-loras '{\"audio\":\"ibm-granite/granite-speech-3.3-2b\"}'` when starting the vLLM server with the serve command.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/lora.md",
+			  "first_character_index": 13150,
+			  "last_character_index": 14470
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "10f95271-664c-4fc9-b63c-bbb17fe10150",
+		  "question": "What flag do you need to specify when serving a reasoning model in vLLM to extract reasoning content?",
+		  "answer": "You need to specify the `--reasoning-parser` flag when serving reasoning models in vLLM. This flag determines which reasoning parser to use for extracting reasoning content from the model output, such as `--reasoning-parser deepseek_r1` for DeepSeek models.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/reasoning_outputs.md",
+			  "first_character_index": 1673,
+			  "last_character_index": 3268
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "e3f2374c-9598-469e-bdae-a2f0962044e2",
+		  "question": "What are the three key abstractions used for disaggregated prefilling in vLLM?",
+		  "answer": "The three key abstractions for disaggregated prefilling in vLLM are: Connector (allows kv consumer to retrieve KV caches from kv producer), LookupBuffer (provides insert and drop_select APIs for KV cache management), and Pipe (a single-direction FIFO pipe for tensor transmission with send_tensor and recv_tensor support).",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/disagg_prefill.md",
+			  "first_character_index": 2755,
+			  "last_character_index": 4662
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "1b303f73-8827-4c31-9d6e-3b1324c7b6ce",
+		  "question": "Which model architectures support tensor parallelism in vLLM for the Llama family of models?",
+		  "answer": "The `LlamaForCausalLM` architecture supports tensor parallelism for Llama models including Llama 3.1, Llama 3, Llama 2, LLaMA, and Yi variants in vLLM's supported models documentation.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/models/supported_models.md",
+			  "first_character_index": 17942,
+			  "last_character_index": 19791
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "860c7aac-6520-413c-ac98-19448b34472a",
+		  "question": "What method needs to be overridden in BaseProcessingInfo to specify the maximum number of input items for each modality in vLLM multimodal models?",
+		  "answer": "You need to override the abstract method `get_supported_mm_limits` to return the maximum number of input items for each modality supported by the model. This method is part of the BaseProcessingInfo subclass used when contributing multimodal models to vLLM.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/model/multimodal.md",
+			  "first_character_index": 5541,
+			  "last_character_index": 6196
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "2a297df9-dacc-442c-899b-6416078fb451",
+		  "question": "What are the system requirements for running vLLM with Intel Gaudi devices?",
+		  "answer": "For running vLLM with Intel Gaudi devices, you need Ubuntu 22.04 LTS, Python 3.10, an Intel Gaudi accelerator, and Intel Gaudi software version 1.18.0. Note that there are no pre-built wheels or images available, so vLLM must be built from source for Intel Gaudi deployment.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/intel_gaudi.md",
+			  "first_character_index": 0,
+			  "last_character_index": 715
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "67d28a0f-661d-4707-8982-0fa4162b1081",
+		  "question": "What backend allows many decoder language models to be automatically loaded in vLLM without manual implementation?",
+		  "answer": "The Transformers backend allows many decoder language models to be automatically loaded in vLLM without requiring manual implementation in the vLLM codebase.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/contributing/model/README.md",
+			  "first_character_index": 0,
+			  "last_character_index": 1176
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "43914555-ab14-430a-8092-544eba3a30fd",
+		  "question": "What resources are available for vLLM contributors working on speculative decoding?",
+		  "answer": "vLLM provides several resources for contributors working on speculative decoding, including \"A Hacker's Guide to Speculative Decoding in vLLM\" video, documentation on Lookahead Scheduling, information on batch expansion, and details about dynamic speculative decoding (issue #4565).",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/features/spec_decode.md",
+			  "first_character_index": 13289,
+			  "last_character_index": 13765
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "a8e7dbd2-458e-428b-a969-cc5e22ce999b",
+		  "question": "Which vLLM versions are affected by the zmq bug that can cause hanging?",
+		  "answer": "vLLM versions v0.5.2, v0.5.3, and v0.5.3.post1 are affected by a zmq bug that can occasionally cause vLLM to hang depending on the machine configuration. The issue is resolved in later versions.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/usage/troubleshooting.md",
+			  "first_character_index": 15156,
+			  "last_character_index": 16070
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "cd5e1f0b-1053-4bc0-b4d8-84e003834785",
+		  "question": "How do you install vLLM with a specific CUDA version using pip?",
+		  "answer": "You can install vLLM with a specific CUDA version by setting environment variables and using a direct wheel URL. First, get the latest version with `export VLLM_VERSION=$(curl -s https://api.github.com/repos/vllm-project/vllm/releases/latest | jq -r .tag_name | sed 's/^v//')`, then set your CUDA version (e.g., `export CUDA_VERSION=118` for CUDA 11.8), and finally install using `uv pip install` with the GitHub release wheel URL and PyTorch extra index.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/gpu/cuda.inc.md",
+			  "first_character_index": 2266,
+			  "last_character_index": 2756
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "8447d11b-fb89-4c9c-a8d9-6251ab28c7f6",
+		  "question": "What quantization methods are supported and unsupported for vLLM on Intel Gaudi?",
+		  "answer": "For vLLM on Intel Gaudi, INC quantization is supported while AWQ quantization is not supported.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/intel_gaudi.md",
+			  "first_character_index": 3772,
+			  "last_character_index": 4673
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "7f0cb10b-945c-482b-9ba7-100c39d9c64b",
+		  "question": "How do you uninstall a vLLM deployment using Helm?",
+		  "answer": "Run the command `sudo helm uninstall vllm` to remove the vLLM deployment from your production stack.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/docs/deployment/integrations/production-stack.md",
+			  "first_character_index": 4054,
+			  "last_character_index": 5719
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		}
+  	]
+}

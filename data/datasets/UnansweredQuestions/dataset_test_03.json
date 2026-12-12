@@ -1,0 +1,84 @@
+{
+  "rag_questions": [
+		{
+		  "question_id": "17526382-7764-4120-b5e8-2d3726b8a4da",
+		  "question": "What HTTP endpoint is used to dynamically load a LoRA adapter in vLLM?"
+		},
+		{
+		  "question_id": "cc83c230-099f-4c11-aeab-8c09715c5942",
+		  "question": "What command can be used to evaluate the accuracy of a quantized model using lm_eval with vLLM?"
+		},
+		{
+		  "question_id": "5ea5c01a-c953-4477-ae3a-978e20bd73b8",
+		  "question": "What method does vLLM's LLM class provide for generating embedding vectors from prompts?"
+		},
+		{
+		  "question_id": "7c43f334-9999-42b3-935f-11320dc75270",
+		  "question": "What hardware platforms does vLLM support?"
+		},
+		{
+		  "question_id": "81e37f26-1203-40ad-a848-764d187d083f",
+		  "question": "What are the differences between mm_kwargs and tok_kwargs when using the _call_hf_processor method in vLLM multimodal processing?"
+		},
+		{
+		  "question_id": "716dd176-b2d7-4613-825a-4ac84b01aab7",
+		  "question": "Where can I find information about using generative models in vLLM?"
+		},
+		{
+		  "question_id": "29a0969f-e8f1-44ee-ada8-3824a1f62360",
+		  "question": "How is the number of placeholder feature tokens for an image calculated in vLLM's multimodal implementation?"
+		},
+		{
+		  "question_id": "5fcddb53-d6d0-4ef2-a4bf-b69790561af2",
+		  "question": "What parallelism strategy does vLLM support for large-scale deployment of Mixture of Experts models?"
+		},
+		{
+		  "question_id": "07f706fd-0dcc-4a56-a5ac-cd94ad1c8185",
+		  "question": "How do you achieve reproducible results in vLLM?"
+		},
+		{
+		  "question_id": "2afc1d73-f2a8-410f-ac60-e7721be5094b",
+		  "question": "Where can I find vLLM setup and installation instructions for Google TPU?"
+		},
+		{
+		  "question_id": "b336583e-9dcd-44cc-aa87-a2337f0f2d7d",
+		  "question": "What parameter does vLLM set according to different quantization schemes to support weight quantization in linear layers?"
+		},
+		{
+		  "question_id": "452261bc-6ce4-469e-a9b2-fcddbe26b944",
+		  "question": "What is the main configuration object that is passed around in vLLM's class hierarchy?"
+		},
+		{
+		  "question_id": "48c25d8b-d2f1-4c65-ace8-fcf586a38afb",
+		  "question": "How do you build and run a vLLM Docker image for s390x CPU architecture?"
+		},
+		{
+		  "question_id": "4d0f06a5-e010-4b6a-bc27-35d2c75eb39f",
+		  "question": "What interface should a multimodal model class inherit from in vLLM?"
+		},
+		{
+		  "question_id": "d7e28c25-761b-48a0-ade1-a5e459999fe2",
+		  "question": "What is stored in the logits array during the qk_max calculation in vLLM's paged attention implementation?"
+		},
+		{
+		  "question_id": "65078294-e236-4983-b9be-068e8816d9df",
+		  "question": "How do you use GPTQModel quantized models with vLLM's Python API?"
+		},
+		{
+		  "question_id": "a3ee1a66-4718-4f65-a9d9-ca12cc4c876d",
+		  "question": "How can you manually set the attention backend in vLLM?"
+		},
+		{
+		  "question_id": "54131f31-356c-476c-a227-ecab17e95978",
+		  "question": "What is the fastest matrix multiplication kernel in vLLM's torch compile autotuning for an 8x2048 by 2048x3072 matrix multiplication?"
+		},
+		{
+		  "question_id": "598c5d47-56a5-4cc6-8c01-fab2b02c221d",
+		  "question": "How do you pass audio inputs to vLLM for multimodal inference?"
+		},
+		{
+		  "question_id": "f17a76af-6ca5-4fee-b80f-8f969e6c2585",
+		  "question": "What are the key capabilities of Ray Serve LLM for vLLM deployment?"
+		}
+  	]
+}

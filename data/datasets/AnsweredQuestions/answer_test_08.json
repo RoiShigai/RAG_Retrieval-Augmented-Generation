@@ -1,0 +1,284 @@
+{
+  "rag_questions": [
+		{
+		  "question_id": "189c8b8a-e59c-4fca-92ad-c02df42cbe40",
+		  "question": "What activation formats does the fused batched MoE layer return in vLLM?",
+		  "answer": "The fused batched MoE layer returns a tuple of two `mk.FusedMoEActivationFormat.BatchedExperts` values from its `activation_formats` property.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/fused_moe/fused_batched_moe.py",
+			  "first_character_index": 28416,
+			  "last_character_index": 28975
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "02789461-05fd-435d-9673-91606102d6c9",
+		  "question": "What are the default values for FP8_MIN and FP8_MAX constants in vLLM's triton_flash_attention module?",
+		  "answer": "FP8_MIN defaults to float8_info.min and FP8_MAX defaults to float8_info.max in the triton_flash_attention module.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/attention/ops/triton_flash_attention.py",
+			  "first_character_index": 13507,
+			  "last_character_index": 13600
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "e852801e-b909-4360-82ea-cedb2a1be919",
+		  "question": "What determines whether vLLM's sampler returns Pythonized results or deferred Pythonization arguments?",
+		  "answer": "The `skip_sampler_cpu_output` flag in `sampling_metadata` determines this behavior. When `skip_sampler_cpu_output` is False, the sampler returns Pythonized sample results and sampled token IDs. When True, it returns deferred Pythonization arguments and sampled token IDs instead.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/sampler.py",
+			  "first_character_index": 27480,
+			  "last_character_index": 28492
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "0d29b0e8-686c-41b7-9a48-50f8e4bc63de",
+		  "question": "What's the default value of trust_remote_code in vLLM's LLM class constructor?",
+		  "answer": "The default value of trust_remote_code in the LLM class constructor is False.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/entrypoints/llm.py",
+			  "first_character_index": 64076,
+			  "last_character_index": 64088
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "4235480a-cd9e-42a5-a852-b562386a83a3",
+		  "question": "What determines the values in cudagraph_inputs_embeds when capturing CUDA graph shapes in vLLM's ModelRunner?",
+		  "answer": "The cudagraph_inputs_embeds values are determined by `self.model_config.enable_prompt_embeds`: if True, it uses `(True, False)` to test both embedding modes; if False, it uses `(False,)` to only test without embeddings.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/worker/model_runner.py",
+			  "first_character_index": 64028,
+			  "last_character_index": 64925
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "6ffdf5f6-fcd3-4d11-8227-8bedd9b33296",
+		  "question": "What conditions must be met for vLLM's ModelRunner to use CUDA graphs instead of the regular model?",
+		  "answer": "Two conditions must be met: `prefill_meta` must be `None` and `decode_meta.use_cuda_graph` must be `True`. When both conditions are satisfied, the ModelRunner uses `self.graph_runners[virtual_engine]` instead of `self.model`.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/worker/model_runner.py",
+			  "first_character_index": 73641,
+			  "last_character_index": 74639
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "c854f979-7900-4772-86c6-f95715529e2d",
+		  "question": "What is the default timeout value for vLLM RPC operations?",
+		  "answer": "The default RPC timeout is determined by the VLLM_RPC_TIMEOUT environment variable, which is imported from vllm.envs in the multiprocessing client module.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/engine/multiprocessing/client.py",
+			  "first_character_index": 1658,
+			  "last_character_index": 2238
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "48891f49-3fe1-42f9-8bce-4fc4c8027428",
+		  "question": "What does the Gemma3ForCausalLM constructor assert about the tie_word_embeddings configuration?",
+		  "answer": "The constructor asserts that `config.tie_word_embeddings` must be enabled (True), as indicated by the assertion `assert config.tie_word_embeddings` with the comment stating that currently all existing Gemma models have this feature enabled.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/models/gemma3.py",
+			  "first_character_index": 19530,
+			  "last_character_index": 20493
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "0d9b0dbb-a25d-47eb-b35b-ce02e23fda2b",
+		  "question": "What value is passed for ngroups when has_groups is False in the _bmm_chunk_fwd_kernel call?",
+		  "answer": "When has_groups is False, the value 1 is passed for the ngroups parameter in the _bmm_chunk_fwd_kernel call.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/mamba/ops/ssd_bmm.py",
+			  "first_character_index": 7762,
+			  "last_character_index": 8640
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "442c5e35-6424-4acf-8e79-f6da53e478b0",
+		  "question": "What is the default cudagraph_support value for TritonAttentionMetadataBuilder?",
+		  "answer": "The default cudagraph_support value for TritonAttentionMetadataBuilder is AttentionCGSupport.ALWAYS.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/v1/attention/backends/triton_attn.py",
+			  "first_character_index": 2171,
+			  "last_character_index": 2927
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "d39bfccf-9478-4c98-978d-574c596049b2",
+		  "question": "What does the get_num_new_matched_tokens method in NIXLConnector return?",
+		  "answer": "The get_num_new_matched_tokens method in NIXLConnector returns a tuple containing two values: an integer representing the number of tokens that can be loaded from the external KV cache beyond what is already computed, and a boolean indicating whether the external KV cache tokens will be loaded asynchronously (between scheduler steps).",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/distributed/kv_transfer/kv_connector/v1/nixl_connector.py",
+			  "first_character_index": 9604,
+			  "last_character_index": 10551
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "870c92da-36bb-4c17-9bdc-0fdbf401105a",
+		  "question": "What types are supported as containers in vLLM's JSONTree type definition?",
+		  "answer": "The JSONTree type definition in vLLM supports dict, list, and tuple as container types, with dict keys being strings and all containers able to hold nested JSONTree structures or leaf values of type _T.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/utils/jsontree.py",
+			  "first_character_index": 0,
+			  "last_character_index": 895
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "925270df-9998-43ab-8603-2ef13c809987",
+		  "question": "What value does _MAX_IMAGE_SIZE use in vLLM's keye model for determining the image size with most features?",
+		  "answer": "The `get_image_size_with_most_features` method in the keye model uses `_MAX_IMAGE_SIZE` for both `image_width` and `image_height` parameters when calling `_get_vision_info` to determine the maximum image size.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/models/keye.py",
+			  "first_character_index": 38439,
+			  "last_character_index": 39000
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "6d8a314a-59fa-401c-992b-af647969a6ca",
+		  "question": "What is the default language value when None is passed to Whisper's validate_language method?",
+		  "answer": "When language is None, the validate_language method defaults to \"en\" and logs a warning message suggesting users can pass a different language in the TranscriptionRequest.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/models/whisper.py",
+			  "first_character_index": 27004,
+			  "last_character_index": 27669
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "87977215-9db5-43a6-9e34-186cdfca86ed",
+		  "question": "What condition determines whether batch reordering is skipped in GPUModelRunner's update_batch_order method?",
+		  "answer": "Batch reordering is skipped when the number of kv_cache_groups in the kv_cache_config is zero (len(self.kv_cache_config.kv_cache_groups) == 0).",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/v1/worker/gpu_model_runner.py",
+			  "first_character_index": 18368,
+			  "last_character_index": 19367
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "3be219c4-dec6-4b83-a6e1-39497cf4affd",
+		  "question": "What are the default values for tensor fields in vLLM's AiterMLAMetadata class?",
+		  "answer": "All tensor fields in AiterMLAMetadata have a default value of None: block_table_bound, paged_kv_indptr, paged_kv_indices, paged_kv_last_page_lens, and qo_indptr are all Optional[torch.Tensor] with None as the default.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/attention/backends/rocm_aiter_mla.py",
+			  "first_character_index": 1700,
+			  "last_character_index": 2395
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "8cb284ad-ec64-4189-ad3a-dd1bcd05bc09",
+		  "question": "What error is raised when full attention group ids and other attention group ids interleave in HybridKVCacheCoordinator?",
+		  "answer": "A ValueError is raised with the message \"HybridKVCacheCoordinator assumes the full attention group ids and other attention group ids do not interleave, either full attention group ids are before other attention group ids or vice versa. This is for simplifying merging hit_blocks_full_attn and hit_blocks_other_attn to hit_blocks.\"",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_coordinator.py",
+			  "first_character_index": 12110,
+			  "last_character_index": 12963
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "9ab959ff-efa6-4f66-b2f2-5514f61c82d0",
+		  "question": "What is the shape and structure of the array returned by the KV cache mapping metadata computation function in TPUModelRunner?",
+		  "answer": "The function returns a 2D numpy array of shape (total_block_len, 3), where each row contains three integers: kv_cache_start_index (starting index in the KV cache), new_kv_start_index (starting index in the new KV cache), and slice_len (length of the slice).",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/v1/worker/tpu_model_runner.py",
+			  "first_character_index": 25321,
+			  "last_character_index": 26354
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "f30cdb97-7bbd-469d-8cdf-3b5c50416007",
+		  "question": "What is the default value of the z parameter in the selective_state_update function call in vLLM's mamba_mixer2.py?",
+		  "answer": "The z parameter is set to None by default in the selective_state_update function call.",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/mamba/mamba_mixer2.py",
+			  "first_character_index": 29885,
+			  "last_character_index": 30632
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		},
+		{
+		  "question_id": "c1da62cd-07b5-4f25-8556-c8b33774b4f4",
+		  "question": "What block size divisibility requirement does HybridKVCacheCoordinator enforce when caching is enabled?",
+		  "answer": "When caching is enabled, HybridKVCacheCoordinator requires that the block_size of other layers must be divisible by the block_size of full attention layers (other_block_size % full_attention_block_size == 0).",
+		  "sources": [
+			{
+			  "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_coordinator.py",
+			  "first_character_index": 11043,
+			  "last_character_index": 12110
+			}
+		  ],
+		  "difficulty": "synthetic",
+		  "is_valid": true
+		}
+  	]
+}

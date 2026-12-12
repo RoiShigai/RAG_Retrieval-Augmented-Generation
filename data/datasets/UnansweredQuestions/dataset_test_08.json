@@ -1,0 +1,84 @@
+{
+  "rag_questions": [
+		{
+		  "question_id": "189c8b8a-e59c-4fca-92ad-c02df42cbe40",
+		  "question": "What activation formats does the fused batched MoE layer return in vLLM?"
+		},
+		{
+		  "question_id": "02789461-05fd-435d-9673-91606102d6c9",
+		  "question": "What are the default values for FP8_MIN and FP8_MAX constants in vLLM's triton_flash_attention module?"
+		},
+		{
+		  "question_id": "e852801e-b909-4360-82ea-cedb2a1be919",
+		  "question": "What determines whether vLLM's sampler returns Pythonized results or deferred Pythonization arguments?"
+		},
+		{
+		  "question_id": "0d29b0e8-686c-41b7-9a48-50f8e4bc63de",
+		  "question": "What's the default value of trust_remote_code in vLLM's LLM class constructor?"
+		},
+		{
+		  "question_id": "4235480a-cd9e-42a5-a852-b562386a83a3",
+		  "question": "What determines the values in cudagraph_inputs_embeds when capturing CUDA graph shapes in vLLM's ModelRunner?"
+		},
+		{
+		  "question_id": "6ffdf5f6-fcd3-4d11-8227-8bedd9b33296",
+		  "question": "What conditions must be met for vLLM's ModelRunner to use CUDA graphs instead of the regular model?"
+		},
+		{
+		  "question_id": "c854f979-7900-4772-86c6-f95715529e2d",
+		  "question": "What is the default timeout value for vLLM RPC operations?"
+		},
+		{
+		  "question_id": "48891f49-3fe1-42f9-8bce-4fc4c8027428",
+		  "question": "What does the Gemma3ForCausalLM constructor assert about the tie_word_embeddings configuration?"
+		},
+		{
+		  "question_id": "0d9b0dbb-a25d-47eb-b35b-ce02e23fda2b",
+		  "question": "What value is passed for ngroups when has_groups is False in the _bmm_chunk_fwd_kernel call?"
+		},
+		{
+		  "question_id": "442c5e35-6424-4acf-8e79-f6da53e478b0",
+		  "question": "What is the default cudagraph_support value for TritonAttentionMetadataBuilder?"
+		},
+		{
+		  "question_id": "d39bfccf-9478-4c98-978d-574c596049b2",
+		  "question": "What does the get_num_new_matched_tokens method in NIXLConnector return?"
+		},
+		{
+		  "question_id": "870c92da-36bb-4c17-9bdc-0fdbf401105a",
+		  "question": "What types are supported as containers in vLLM's JSONTree type definition?"
+		},
+		{
+		  "question_id": "925270df-9998-43ab-8603-2ef13c809987",
+		  "question": "What value does _MAX_IMAGE_SIZE use in vLLM's keye model for determining the image size with most features?"
+		},
+		{
+		  "question_id": "6d8a314a-59fa-401c-992b-af647969a6ca",
+		  "question": "What is the default language value when None is passed to Whisper's validate_language method?"
+		},
+		{
+		  "question_id": "87977215-9db5-43a6-9e34-186cdfca86ed",
+		  "question": "What condition determines whether batch reordering is skipped in GPUModelRunner's update_batch_order method?"
+		},
+		{
+		  "question_id": "3be219c4-dec6-4b83-a6e1-39497cf4affd",
+		  "question": "What are the default values for tensor fields in vLLM's AiterMLAMetadata class?"
+		},
+		{
+		  "question_id": "8cb284ad-ec64-4189-ad3a-dd1bcd05bc09",
+		  "question": "What error is raised when full attention group ids and other attention group ids interleave in HybridKVCacheCoordinator?"
+		},
+		{
+		  "question_id": "9ab959ff-efa6-4f66-b2f2-5514f61c82d0",
+		  "question": "What is the shape and structure of the array returned by the KV cache mapping metadata computation function in TPUModelRunner?"
+		},
+		{
+		  "question_id": "f30cdb97-7bbd-469d-8cdf-3b5c50416007",
+		  "question": "What is the default value of the z parameter in the selective_state_update function call in vLLM's mamba_mixer2.py?"
+		},
+		{
+		  "question_id": "c1da62cd-07b5-4f25-8556-c8b33774b4f4",
+		  "question": "What block size divisibility requirement does HybridKVCacheCoordinator enforce when caching is enabled?"
+		}
+  	]
+}

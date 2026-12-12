@@ -19,10 +19,6 @@
 		{
 		  "question_id": "81e37f26-1203-40ad-a848-764d187d083f",
 		  "question": "What are the differences between mm_kwargs and tok_kwargs when using the _call_hf_processor method in vLLM multimodal processing?"
-		},
-		{
-		  "question_id": "716dd176-b2d7-4613-825a-4ac84b01aab7",
-		  "question": "Where can I find information about using generative models in vLLM?"
 		}
 	]
 }

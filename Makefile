@@ -14,6 +14,9 @@ search_data:
 index:
 	$(PYTHON) src index --max_chunk_size=500
 
+delete_cache:
+	rm -rf data/cache
+
 clean:
 	find . -type f -name '*.py[co]' -delete -o -type d -name __pycache__ -delete
 	rm -rf .mypy_cache .pytest_cache build dist *.egg-info

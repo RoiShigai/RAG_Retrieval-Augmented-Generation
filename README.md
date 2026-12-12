@@ -83,6 +83,45 @@ Mardown Files if well structured are easy to chunks, we can separate each part u
 
 Python files are chunked using another technique for demonstration. The algorithm choosed is based on the builtin python AST to improve semantic and python code chunking. each Class are chunked into Class part, respecting method definition and each functions defintion are dispatch into their respective chunks. If the max chunk size value is to low then it authorized token split and function/class definition splitting. Into each Chunks token list, the tokens "class", "function" are injected to improve chance to get the right type of chunks from the user request. ex: "which class contain the method to setup vllm ?". 
 
+### Text files
+Text files are more simple in this corpus most of them are just requirement files for running vllm corpus. The stategy used for them are simple chunking with a bit of overlapping between the chunks, and at the end, sourcing the chunks tokens with metadata.
+
+## Retrieval method
+
+Multiple retrieval method has been tested during the advancement of the project. We will list the mesured recall benchmarks of each with the time mesured using linux time command.
+
+### Simple Method
+
+Simple method is the first implemented as a based RAG retrieving method. It consist to only chunk the corpus with the various chunk method listed before depending on the file extension then producing a minimal result with the retrieved chunks.
+
+## Performance Analysis
+
+### Simple Method
+
+#### Benchmarks
+
+**document based questions:**
+
+| questions nb | recall@1 | recall@3 | recall@5 | recall@10 | time |
+|:------------:|:--------:|:--------:|:--------:|:---------:|:----:|
+| 5 | 20% | 40% | 40% | 60 % | 31.09s |
+| 10 | 30% | 40% | 50% | 60 % | 33.92s |
+| 20 | 40% | 50% | 65% | 70 % | 49.94s |
+| 50 | 42% | 58% | 72% | 78 % | 58.26s |
+| 100 | 43% | 56% | 67% | 74 % | 88.77s |
+
+
+**code based questions:**
+| questions nb | recall@1 | recall@3 | recall@5 | recall@10 | time |
+|:------------:|:--------:|:--------:|:--------:|:---------:|:----:|
+| 5 | 20% | 20% | 40% | 60 % | 15.95s |
+| 10 | 20% | 20% | 30% | 40 % | 19.47s |
+| 20 | 35% | 40% | 45% | 50 % | 21.14s |
+| 50 | 36% | 46% | 56% | 60 % | 59.41s |
+| 99 | 33.3% | 45.5% | 54.5% | 60.6 % | 111.73s |
+
+
+
 # Resources
 - [cAST Paper](https://arxiv.org/abs/2506.15655?utm_source=chatgpt.com): Research Paper by 'Yilin Zhan' for Code retrieval Strategy
 - [Empirical Study](https://arxiv.org/abs/2605.04763?utm_source=chatgpt.com): Controlled Empirical Study by 'Xinjian Wu' teams from King's College London, about Chunking Strategy for Retrieval-Augmented Code Completion

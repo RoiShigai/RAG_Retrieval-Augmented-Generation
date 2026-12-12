@@ -1,0 +1,44 @@
+{
+  "rag_questions": [
+		{
+		  "question_id": "189c8b8a-e59c-4fca-92ad-c02df42cbe40",
+		  "question": "What activation formats does the fused batched MoE layer return in vLLM?"
+		},
+		{
+		  "question_id": "02789461-05fd-435d-9673-91606102d6c9",
+		  "question": "What are the default values for FP8_MIN and FP8_MAX constants in vLLM's triton_flash_attention module?"
+		},
+		{
+		  "question_id": "e852801e-b909-4360-82ea-cedb2a1be919",
+		  "question": "What determines whether vLLM's sampler returns Pythonized results or deferred Pythonization arguments?"
+		},
+		{
+		  "question_id": "0d29b0e8-686c-41b7-9a48-50f8e4bc63de",
+		  "question": "What's the default value of trust_remote_code in vLLM's LLM class constructor?"
+		},
+		{
+		  "question_id": "4235480a-cd9e-42a5-a852-b562386a83a3",
+		  "question": "What determines the values in cudagraph_inputs_embeds when capturing CUDA graph shapes in vLLM's ModelRunner?"
+		},
+		{
+		  "question_id": "6ffdf5f6-fcd3-4d11-8227-8bedd9b33296",
+		  "question": "What conditions must be met for vLLM's ModelRunner to use CUDA graphs instead of the regular model?"
+		},
+		{
+		  "question_id": "c854f979-7900-4772-86c6-f95715529e2d",
+		  "question": "What is the default timeout value for vLLM RPC operations?"
+		},
+		{
+		  "question_id": "48891f49-3fe1-42f9-8bce-4fc4c8027428",
+		  "question": "What does the Gemma3ForCausalLM constructor assert about the tie_word_embeddings configuration?"
+		},
+		{
+		  "question_id": "0d9b0dbb-a25d-47eb-b35b-ce02e23fda2b",
+		  "question": "What value is passed for ngroups when has_groups is False in the _bmm_chunk_fwd_kernel call?"
+		},
+		{
+		  "question_id": "442c5e35-6424-4acf-8e79-f6da53e478b0",
+		  "question": "What is the default cudagraph_support value for TritonAttentionMetadataBuilder?"
+		}
+  	]
+}
