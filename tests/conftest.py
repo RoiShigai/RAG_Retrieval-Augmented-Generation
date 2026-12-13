@@ -8,10 +8,15 @@ class FakeEmbedder(Embedder):
 
     def __init__(self) -> None:
         self.texts: list[str] = []
+        self.queries: list[str] = []
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         self.texts.extend(texts)
         return [[0.0] * 768 for _ in texts]
+
+    def embed_query(self, query: str) -> list[float]:
+        self.queries.append(query)
+        return [0.0] * 768
 
 
 @pytest.fixture

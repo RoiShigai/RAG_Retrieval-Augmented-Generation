@@ -313,6 +313,10 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
         (path_hash, 0), (path_hash, 1),
     ]
     assert vector_ids == {row[2] for row in mappings}
+    nearest = database.search_vectors([0.1] * 768, 2)
+    assert [chunk_key for chunk_key, _distance in nearest] == [
+        (path_hash, 0), (path_hash, 1),
+    ]
 
     replacement = Chunk(
         id=0,

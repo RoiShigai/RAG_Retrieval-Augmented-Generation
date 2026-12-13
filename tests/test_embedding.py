@@ -39,6 +39,7 @@ def test_embedder_loads_once_and_encodes_document_prefix(
     embedder = Embedder()
     first = embedder.embed_documents(["first document"])
     second = embedder.embed_documents(["second document"])
+    query = embedder.embed_query("find this document")
 
     assert FakeSentenceTransformer.model_names == [
         "nomic-ai/nomic-embed-text-v1.5",
@@ -47,7 +48,9 @@ def test_embedder_loads_once_and_encodes_document_prefix(
     assert FakeSentenceTransformer.encoded_texts == [
         "search_document: first document",
         "search_document: second document",
+        "search_query: find this document",
     ]
     assert len(first[0]) == 768
     assert len(second[0]) == 768
+    assert len(query) == 768
     assert FakeSentenceTransformer.encode_options["normalize_embeddings"]

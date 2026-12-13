@@ -360,6 +360,41 @@ class DataBaseHandler:
             return rows, 0, 0
         return rows, metadata[0], metadata[1]
 
+    def search_vectors(
+            self, embedding: Sequence[float], top_k: int
+            ) -> list[tuple[ChunkKey, float]]:
+        """Return nearest chunk keys with sqlite-vec distances.
+
+        Args:
+            embedding: Normalized query vector with the indexed dimension.
+            top_k: Maximum number of nearest chunks to return.
+
+        Returns:
+            Chunk keys and distances, ordered from nearest to farthest.
+
+        Raises:
+            ValueError: If the query vector has the wrong dimension.
+        """
+        if top_k <= 0:
+            return []
+        vector = list(embedding)
+        if len(vector) != EMBEDDING_DIMENSION:
+            raise ValueError(
+                f"Embedding must have {EMBEDDING_DIMENSION} values"
+            )
+        rows = self.__db.execute(
+            "SELECT m.hash_id, m.chunk_id, v.distance "
+            "FROM chunk_vectors v "
+            "JOIN chunk_embedding_map m ON m.embedding_id = v.rowid "
+            "WHERE v.embedding MATCH ? AND k = ? "
+            "ORDER BY v.distance",
+            (sqlite_vec.serialize_float32(vector), top_k),
+        ).fetchall()
+        return [
+            ((row[0], row[1]), float(row[2]))
+            for row in rows
+        ]
+
     def synchronize_corpus(self, corpus: Path) -> bool:
         """Remove deleted files and report whether indexing is required."""
         actual_paths = {

@@ -7,18 +7,18 @@ from typing import List
 from Model import (
     MinimalSource, MinimalSearchResults, MinimalAnswer, UnansweredQuestion,
 )
-from Indexor.Chunker.Tokenizer.TokenNormalizer import tokenize_text
 from Helper import (
     create_answer_json_file,
     load_json_file,
 )
 from SLM import SLM
-from SLM.embedding import Embedder
+from SLM.embedding import MODEL_NAME, Embedder
 from llm_sdk import Small_LLM_Model
 import time
 
 
 TOP_K: int = 10
+RETRIEVAL_CACHE_VERSION = f"vector-only-v1:{MODEL_NAME}"
 
 
 class RagError(Exception):
@@ -88,18 +88,17 @@ class RAG:
             query: str,
             k: int) -> list[MinimalSource]:
         """Return source locations matching the query."""
-        database_version = self.__database.get_database_version()
+        cache_version = self.__get_cache_version()
         print(f"database version: {time.perf_counter() - self.start}")
-        cached = self.__cache.get_search_result(query, k, database_version)
+        cached = self.__cache.get_search_result(query, k, cache_version)
         print(f"cache query: {time.perf_counter() - self.start}")
         if cached is not None:
             return cached
-        matches = self.__bm25.search(tokenize_text(query), k)
-        print(f"BM25 matches: {time.perf_counter() - self.start}")
+        query_embedding = self.__get_embedder().embed_query(query)
+        matches = self.__database.search_vectors(query_embedding, k)
+        print(f"Vector matches: {time.perf_counter() - self.start}")
         sources: list[MinimalSource] = []
-        for chunk_key, _score in matches:
-            if not isinstance(chunk_key, tuple):
-                continue
+        for chunk_key, _distance in matches:
             chunk = self.__database.get_chunk(*chunk_key)
             print(f"load chunk: {time.perf_counter() - self.start}")
             sources.append(MinimalSource.model_construct(
@@ -108,7 +107,7 @@ class RAG:
                 last_character_index=chunk.end,
             ))
         self.__cache.store_search_result(
-            query, k, database_version, sources
+            query, k, cache_version, sources
         )
         print(f"cache storing: {time.perf_counter() - self.start}")
         return sources
@@ -166,8 +165,8 @@ class RAG:
             Generate an Answer to a User Query with SLM using
                 the contest retrieved for this question.
         """
-        database_version = self.__database.get_database_version()
-        cached = self.__cache.get_answer(query, k, database_version)
+        cache_version = self.__get_cache_version()
+        cached = self.__cache.get_answer(query, k, cache_version)
         if cached is not None:
             print(cached.answer)
             return cached
@@ -178,7 +177,7 @@ class RAG:
             retrieved_sources=search_result,
         )
         answer = self.__generate_answer(search)
-        self.__cache.store_answer(query, k, database_version, answer)
+        self.__cache.store_answer(query, k, cache_version, answer)
         print(answer.answer)
         return answer
 
@@ -256,6 +255,11 @@ class RAG:
         if self.__embedder is None:
             self.__embedder = Embedder()
         return self.__embedder
+
+    def __get_cache_version(self) -> str:
+        """Include retrieval and embedding versions in cached results."""
+        database_version = self.__database.get_database_version()
+        return f"{database_version}:{RETRIEVAL_CACHE_VERSION}"
 
     def debug_db(self) -> None:
         """ Debug function to check what is stored into the db """
