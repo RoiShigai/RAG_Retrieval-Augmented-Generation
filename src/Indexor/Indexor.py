@@ -3,8 +3,9 @@ from .Chunker.FileChunker.PythonChunker import PythonChunker
 from .Chunker.FileChunker.TextChunker import TextChunker
 from .Chunker.Chunk import IdGenerator, Chunk
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
-from tqdm import tqdm
-from typing import List
+from SLM.embedding import Embedder
+from tqdm import tqdm  # type: ignore[import-untyped]
+from typing import List, cast
 from pathlib import Path
 
 MAX_CHUNK_SIZE = 500
@@ -31,8 +32,17 @@ class Indexor:
     def __init__(
             self,
             database: DataBaseHandler,
+            embedder: Embedder,
             chunk_size: int = MAX_CHUNK_SIZE) -> None:
+        """Create an indexer with database and embedding dependencies.
+
+        Args:
+            database: Database used to check and persist indexed files.
+            embedder: Reusable model wrapper for document vectors.
+            chunk_size: Maximum chunk size in source characters.
+        """
         self.__database = database
+        self.__embedder = embedder
         self.__id_generator = IdGenerator()
         self.__chunker = {
             ".py": PythonChunker(chunk_size, self.__id_generator),
@@ -88,8 +98,11 @@ class Indexor:
                     if include_existing:
                         fresh_chunks[(path_hash, chunk.id)] = chunk
 
+                embeddings = self.__embed_chunks(path, chunks)
                 self.__database.update_file_metadata(path)
-                self.__database.replace_file_chunks(path, chunks)
+                self.__database.replace_file_chunks(
+                    path, chunks, embeddings
+                )
 
             elif metadata is not None and path.stat().st_mtime != metadata[
                     "modified_timestamp"]:
@@ -103,3 +116,10 @@ class Indexor:
         }
         chunks_by_key.update(fresh_chunks)
         return list(chunks_by_key.values())
+
+    def __embed_chunks(
+            self, path: Path, chunks: list[Chunk]) -> list[list[float]]:
+        """Embed the source ranges represented by the chunks."""
+        source = path.read_text(encoding="utf-8")
+        texts = [source[chunk.start:chunk.end] for chunk in chunks]
+        return cast(list[list[float]], self.__embedder.embed_documents(texts))

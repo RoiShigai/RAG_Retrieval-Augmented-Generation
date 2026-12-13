@@ -5,12 +5,15 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = "==3.13.0"
 dependencies = [
+    "einops>=0.8.2",
     "fire>=0.7.1",
     "flake8>=7.3.0",
     "llm-sdk",
     "mypy>=2.3.1",
     "pydantic>=2.13.4",
     "pytest>=9.1.1",
+    "sentence-transformers>=6.3.0",
+    "sqlite-vec>=0.1.9",
     "torch>=2.14.0",
     "tqdm>=4.70.0",
 ]

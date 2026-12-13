@@ -13,6 +13,7 @@ from Helper import (
     load_json_file,
 )
 from SLM import SLM
+from SLM.embedding import Embedder
 from llm_sdk import Small_LLM_Model
 import time
 
@@ -38,8 +39,16 @@ class RAG:
             database: Path,
             corpus: Path = Path("data/raw/vllm-0.10.1"),
             cache_directory: Path = Path("data/cache"),
+            embedder: Embedder | None = None,
             ) -> None:
-        """ Init Method of the RAG Main Class """
+        """Initialize RAG dependencies.
+
+        Args:
+            database: SQLite database path used by the RAG.
+            corpus: Default directory to index.
+            cache_directory: Directory used for query and answer caches.
+            embedder: Optional preloaded embedder, created lazily if omitted.
+        """
         self.start = time.perf_counter()
         self.__corpus = corpus.resolve()
         if not self.__corpus.is_dir():
@@ -48,6 +57,7 @@ class RAG:
         self.__bm25 = DatabaseBM25Index(self.__database)
         self.__cache = CacheHandler(cache_directory)
         self.__model = None
+        self.__embedder = embedder
 
     def index(
             self,
@@ -66,7 +76,9 @@ class RAG:
             *If not precise the max chunk size will be set to 2000 char
         """
         selected_corpus = self.__corpus if corpus is None else corpus.resolve()
-        indexor: Indexor = Indexor(self.__database, max_chunk_size)
+        indexor: Indexor = Indexor(
+            self.__database, self.__get_embedder(), max_chunk_size
+        )
         indexor.generate_chunks(selected_corpus, include_existing=False)
         self.__database.refresh_bm25_metadata()
         print("End of Indexing...")
@@ -77,7 +89,6 @@ class RAG:
             k: int) -> list[MinimalSource]:
         """Return source locations matching the query."""
         database_version = self.__database.get_database_version()
-        project_root = Path.cwd().resolve()
         print(f"database version: {time.perf_counter() - self.start}")
         cached = self.__cache.get_search_result(query, k, database_version)
         print(f"cache query: {time.perf_counter() - self.start}")
@@ -91,9 +102,8 @@ class RAG:
                 continue
             chunk = self.__database.get_chunk(*chunk_key)
             print(f"load chunk: {time.perf_counter() - self.start}")
-            relative_path = chunk.file_path.resolve().relative_to(project_root).as_posix()
             sources.append(MinimalSource.model_construct(
-                file_path=str(f"data/raw/{relative_path}"),
+                file_path=str(chunk.file_path.resolve()),
                 first_character_index=chunk.start,
                 last_character_index=chunk.end,
             ))
@@ -234,11 +244,18 @@ class RAG:
         """Synchronize the corpus and reload BM25 when it changes."""
         changed = self.__database.synchronize_corpus(self.__corpus)
         if changed:
-            Indexor(self.__database).generate_chunks(
-                self.__corpus, include_existing=False
-            )
+            Indexor(
+                self.__database,
+                self.__get_embedder(),
+            ).generate_chunks(self.__corpus, include_existing=False)
             self.__database.refresh_bm25_metadata()
             self.__bm25 = DatabaseBM25Index(self.__database)
+
+    def __get_embedder(self) -> Embedder:
+        """Create and retain the embedder used by indexing runs."""
+        if self.__embedder is None:
+            self.__embedder = Embedder()
+        return self.__embedder
 
     def debug_db(self) -> None:
         """ Debug function to check what is stored into the db """

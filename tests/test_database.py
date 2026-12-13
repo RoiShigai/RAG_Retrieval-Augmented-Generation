@@ -2,6 +2,8 @@ import os
 import sqlite3
 from pathlib import Path
 
+import sqlite_vec
+
 from src.DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from src.Indexor.Chunker.Chunk import Chunk, ChunkType
 
@@ -115,7 +117,7 @@ def test_changed_content_is_detected(tmp_path: Path) -> None:
     database.close()
 
 
-def test_schema_contains_three_tables(tmp_path: Path) -> None:
+def test_schema_contains_vector_and_bm25_tables(tmp_path: Path) -> None:
     database = DataBaseHandler(tmp_path / "index.db")
     connection = sqlite3.connect(tmp_path / "index.db")
     tables = {
@@ -123,10 +125,11 @@ def test_schema_contains_three_tables(tmp_path: Path) -> None:
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         )
     }
-    assert tables == {
+    assert {
         "files", "chunks", "chunk_tokens", "token_stats",
-        "index_metadata", "database_metadata",
-    }
+        "index_metadata", "database_metadata", "chunk_embedding_map",
+        "chunk_vectors",
+    } <= tables
     connection.close()
     database.close()
 
@@ -225,7 +228,7 @@ def test_get_all_chunks_bulk_load_preserves_tokens(tmp_path: Path) -> None:
         (0, ["one", "value", "value"]),
         (1, ["second"]),
     ]
-    assert chunks[0].chunk_type is ChunkType.PYTHON_FUNCTION
+    assert chunks[0].chunk_type.value == ChunkType.PYTHON_FUNCTION.value
     assert chunks[1].parent_id == 0
     database.close()
 
@@ -252,4 +255,91 @@ def test_synchronize_removes_deleted_file_and_postings(tmp_path: Path) -> None:
 
     assert database.synchronize_corpus(tmp_path)
     assert database.get_bm25_postings(["title"]) == ([], 0, 0)
+    database.close()
+
+
+def test_vectors_follow_chunk_replacement_and_file_deletion(
+        tmp_path: Path) -> None:
+    database_path = tmp_path / "index.db"
+    source = tmp_path / "sample.md"
+    source.write_text("# title\nbody\n", encoding="utf-8")
+    database = DataBaseHandler(database_path)
+    path_hash, content_hash = database.get_file_identity(source)
+    database.update_file_metadata(source)
+    chunks = [
+        Chunk(
+            id=0,
+            file_path=source,
+            start=0,
+            end=8,
+            chunk_type=ChunkType.MARKDOWN_SECTION,
+            parent_id=None,
+            tokens=["title"],
+            file_path_hash=path_hash,
+            file_content_hash=content_hash,
+        ),
+        Chunk(
+            id=1,
+            file_path=source,
+            start=8,
+            end=13,
+            chunk_type=ChunkType.MARKDOWN_SECTION,
+            parent_id=None,
+            tokens=["body"],
+            file_path_hash=path_hash,
+            file_content_hash=content_hash,
+        ),
+    ]
+    database.replace_file_chunks(
+        source,
+        chunks,
+        [[0.1] * 768, [0.2] * 768],
+    )
+
+    connection = sqlite3.connect(database_path)
+    connection.enable_load_extension(True)
+    sqlite_vec.load(connection)
+    connection.enable_load_extension(False)
+    mappings = connection.execute(
+        "SELECT hash_id, chunk_id, embedding_id "
+        "FROM chunk_embedding_map ORDER BY chunk_id"
+    ).fetchall()
+    vector_ids = {
+        row[0] for row in connection.execute(
+            "SELECT rowid FROM chunk_vectors"
+        )
+    }
+    assert [(row[0], row[1]) for row in mappings] == [
+        (path_hash, 0), (path_hash, 1),
+    ]
+    assert vector_ids == {row[2] for row in mappings}
+
+    replacement = Chunk(
+        id=0,
+        file_path=source,
+        start=0,
+        end=13,
+        chunk_type=ChunkType.MARKDOWN_SECTION,
+        parent_id=None,
+        tokens=["replacement"],
+        file_path_hash=path_hash,
+        file_content_hash=content_hash,
+    )
+    database.replace_file_chunks(source, [replacement], [[0.3] * 768])
+    assert connection.execute(
+        "SELECT hash_id, chunk_id FROM chunk_embedding_map"
+    ).fetchall() == [(path_hash, 0)]
+    assert connection.execute(
+        "SELECT COUNT(*) FROM chunk_vectors"
+    ).fetchone() == (1,)
+
+    source.unlink()
+    assert database.synchronize_corpus(tmp_path)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM chunk_embedding_map"
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM chunk_vectors"
+    ).fetchone() == (0,)
+    connection.close()
     database.close()

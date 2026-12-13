@@ -12,7 +12,7 @@ search_data:
 	$(PYTHON) src search_dataset --dataset_path=$(ARG1) --k=10 --save_directory=$(SAVE_DIR)
 
 index:
-	$(PYTHON) src index --max_chunk_size=500
+	$(PYTHON) src index --max_chunk_size=1000
 
 delete_cache:
 	rm -rf data/cache
@@ -21,5 +21,5 @@ clean:
 	find . -type f -name '*.py[co]' -delete -o -type d -name __pycache__ -delete
 	rm -rf .mypy_cache .pytest_cache build dist *.egg-info
 
-fclean: clean
-	rm -rf data
+fclean: clean delete_cache
+	rm -rf data/processed

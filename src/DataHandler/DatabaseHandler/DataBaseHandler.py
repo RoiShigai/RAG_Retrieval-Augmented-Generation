@@ -1,13 +1,15 @@
 from __future__ import annotations
 import hashlib
 import sqlite3
+import sqlite_vec  # type: ignore[import-untyped]
 from Indexor import Chunk, ChunkType
 from pathlib import Path
-from typing import Iterable, cast
+from typing import Iterable, Sequence, cast
 
 
 ChunkKey = tuple[str, int]
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+EMBEDDING_DIMENSION = 768
 
 
 class DataBaseHandler:
@@ -27,9 +29,18 @@ class DataBaseHandler:
         """
         self.__database_path = database.resolve()
         self.__db = sqlite3.connect(str(self.__database_path))
+        self.__load_vector_extension()
         self.__db.execute("PRAGMA foreign_keys = ON")
         self.__pending_hashes: dict[str, str] = {}
         self.__create_tables()
+
+    def __load_vector_extension(self) -> None:
+        """Load sqlite-vec and disable extension loading immediately after."""
+        self.__db.enable_load_extension(True)
+        try:
+            sqlite_vec.load(self.__db)
+        finally:
+            self.__db.enable_load_extension(False)
 
     def __create_tables(self) -> None:
         """Create the database schema when it does not exist."""
@@ -52,6 +63,18 @@ class DataBaseHandler:
                 PRIMARY KEY (hash_id, chunk_id),
                 FOREIGN KEY (hash_id) REFERENCES files(hash_id)
                     ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS chunk_embedding_map (
+                embedding_id INTEGER PRIMARY KEY,
+                hash_id TEXT NOT NULL,
+                chunk_id INTEGER NOT NULL,
+                UNIQUE(hash_id, chunk_id),
+                FOREIGN KEY (hash_id, chunk_id)
+                    REFERENCES chunks(hash_id, chunk_id)
+                    ON DELETE CASCADE
+            );
+            CREATE VIRTUAL TABLE IF NOT EXISTS chunk_vectors USING vec0(
+                embedding float[768]
             );
             CREATE TABLE IF NOT EXISTS chunk_tokens (
                 hash_id TEXT NOT NULL,
@@ -341,7 +364,7 @@ class DataBaseHandler:
         """Remove deleted files and report whether indexing is required."""
         actual_paths = {
             path.resolve() for path in corpus.rglob("*")
-            if path.is_file() and path.suffix in {".py", ".md"}
+            if path.is_file() and path.suffix in {".py", ".md", ".txt"}
         }
         stored_rows = self.__db.execute(
             "SELECT hash_id, path, modified_timestamp FROM files"
@@ -352,6 +375,7 @@ class DataBaseHandler:
         changed = bool(deleted)
         with self.__db:
             for hash_id in deleted:
+                self.__delete_file_embeddings(hash_id)
                 self.__db.execute(
                     "DELETE FROM files WHERE hash_id = ?", (hash_id,)
                 )
@@ -454,10 +478,24 @@ class DataBaseHandler:
         )
 
     def replace_file_chunks(
-            self, filename: Path, chunks: Iterable[Chunk]) -> None:
-        """Replace all stored chunks for a file in one transaction."""
+            self,
+            filename: Path,
+            chunks: Iterable[Chunk],
+            embeddings: Sequence[Sequence[float]] | None = None,
+            ) -> None:
+        """Replace file chunks and their optional embeddings atomically.
+
+        Args:
+            filename: Source file whose chunks are being replaced.
+            chunks: New chunks generated from the source file.
+            embeddings: Optional vector for each chunk in the same order.
+
+        Raises:
+            ValueError: If vectors do not match the chunks or model dimension.
+        """
         hash_id = self.__path_hash(filename)
         chunk_list = list(chunks)
+        vector_list = self.__validate_embeddings(chunk_list, embeddings)
         chunk_rows = [
             (chunk.file_path_hash, chunk.id, chunk.start, chunk.end,
              chunk.chunk_type.value, chunk.parent_id, len(chunk.tokens))
@@ -474,6 +512,7 @@ class DataBaseHandler:
             )
 
         with self.__db:
+            self.__delete_file_embeddings(hash_id)
             self.__db.execute(
                 "DELETE FROM chunks WHERE hash_id = ?", (hash_id,)
             )
@@ -488,7 +527,57 @@ class DataBaseHandler:
                 "frequency) VALUES (?, ?, ?, ?)",
                 token_rows,
             )
+            if vector_list is not None:
+                for chunk, vector in zip(chunk_list, vector_list):
+                    self.__insert_chunk_embedding(chunk, vector)
             self.__increment_database_version()
+
+    def __validate_embeddings(
+            self,
+            chunks: list[Chunk],
+            embeddings: Sequence[Sequence[float]] | None,
+            ) -> list[list[float]] | None:
+        """Validate vector count and size before starting the transaction."""
+        if embeddings is None:
+            return None
+        vectors = [list(vector) for vector in embeddings]
+        if len(vectors) != len(chunks):
+            raise ValueError("Every chunk must have one embedding")
+        if any(len(vector) != EMBEDDING_DIMENSION for vector in vectors):
+            raise ValueError(
+                f"Embeddings must have {EMBEDDING_DIMENSION} values"
+            )
+        return vectors
+
+    def __delete_file_embeddings(self, hash_id: str) -> None:
+        """Delete vector rows and their chunk mappings for one file."""
+        rows = self.__db.execute(
+            "SELECT embedding_id FROM chunk_embedding_map WHERE hash_id = ?",
+            (hash_id,),
+        ).fetchall()
+        self.__db.executemany(
+            "DELETE FROM chunk_vectors WHERE rowid = ?",
+            [(row[0],) for row in rows],
+        )
+        self.__db.execute(
+            "DELETE FROM chunk_embedding_map WHERE hash_id = ?", (hash_id,)
+        )
+
+    def __insert_chunk_embedding(
+            self, chunk: Chunk, embedding: list[float]) -> None:
+        """Insert a vector linked to the chunk's composite key."""
+        cursor = self.__db.execute(
+            "INSERT INTO chunk_embedding_map(hash_id, chunk_id) "
+            "VALUES (?, ?)",
+            (chunk.file_path_hash, chunk.id),
+        )
+        embedding_id = cursor.lastrowid
+        if embedding_id is None:
+            raise RuntimeError("Could not allocate an embedding ID")
+        self.__db.execute(
+            "INSERT INTO chunk_vectors(rowid, embedding) VALUES (?, ?)",
+            (embedding_id, sqlite_vec.serialize_float32(embedding)),
+        )
 
     def close(self) -> None:
         """Close the SQLite connection."""
