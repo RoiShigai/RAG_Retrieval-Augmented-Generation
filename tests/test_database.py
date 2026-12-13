@@ -3,6 +3,7 @@ import sqlite3
 from pathlib import Path
 
 import sqlite_vec
+import pytest
 
 from src.DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from src.Indexor.Chunker.Chunk import Chunk, ChunkType
@@ -293,7 +294,7 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
     database.replace_file_chunks(
         source,
         chunks,
-        [[0.1] * 768, [0.2] * 768],
+        [[0.1] * 384, [0.2] * 384],
     )
 
     connection = sqlite3.connect(database_path)
@@ -313,10 +314,12 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
         (path_hash, 0), (path_hash, 1),
     ]
     assert vector_ids == {row[2] for row in mappings}
-    nearest = database.search_vectors([0.1] * 768, 2)
+    nearest = database.search_vectors([0.1] * 384, 2)
     assert [chunk_key for chunk_key, _distance in nearest] == [
         (path_hash, 0), (path_hash, 1),
     ]
+    with pytest.raises(ValueError, match="384 values"):
+        database.search_vectors([0.1] * 768, 2)
 
     replacement = Chunk(
         id=0,
@@ -329,7 +332,7 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
         file_path_hash=path_hash,
         file_content_hash=content_hash,
     )
-    database.replace_file_chunks(source, [replacement], [[0.3] * 768])
+    database.replace_file_chunks(source, [replacement], [[0.3] * 384])
     assert connection.execute(
         "SELECT hash_id, chunk_id FROM chunk_embedding_map"
     ).fetchall() == [(path_hash, 0)]

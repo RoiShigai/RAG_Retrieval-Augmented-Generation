@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 import sentence_transformers
 
-from src.SLM.embedding import Embedder
+from src.SLM.embedding import MODEL_NAME2, Embedder
 
 
 class FakeSentenceTransformer:
@@ -21,7 +21,7 @@ class FakeSentenceTransformer:
     def encode(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
         self.encoded_texts.extend(texts)
         type(self).encode_options = kwargs
-        return [[0.5] * 768 for _ in texts]
+        return [[0.5] * 384 for _ in texts]
 
 
 def test_embedder_loads_once_and_encodes_document_prefix(
@@ -42,7 +42,7 @@ def test_embedder_loads_once_and_encodes_document_prefix(
     query = embedder.embed_query("find this document")
 
     assert FakeSentenceTransformer.model_names == [
-        "nomic-ai/nomic-embed-text-v1.5",
+        MODEL_NAME2,
     ]
     assert FakeSentenceTransformer.model_options["trust_remote_code"] is False
     assert FakeSentenceTransformer.encoded_texts == [
@@ -50,7 +50,7 @@ def test_embedder_loads_once_and_encodes_document_prefix(
         "search_document: second document",
         "search_query: find this document",
     ]
-    assert len(first[0]) == 768
-    assert len(second[0]) == 768
-    assert len(query) == 768
+    assert len(first[0]) == 384
+    assert len(second[0]) == 384
+    assert len(query) == 384
     assert FakeSentenceTransformer.encode_options["normalize_embeddings"]

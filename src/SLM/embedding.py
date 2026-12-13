@@ -1,17 +1,18 @@
 from typing import Sequence, cast
 
 MODEL_NAME = "nomic-ai/nomic-embed-text-v1.5"
+MODEL_NAME2 = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 class Embedder:
-    """Create normalized document vectors with Nomic Embed Text v1.5."""
+    """Create normalized vectors with the configured embedding model."""
 
     def __init__(self) -> None:
         """Load the embedding model once for reuse across an index run."""
         from sentence_transformers import SentenceTransformer
 
         self.__model = SentenceTransformer(
-            MODEL_NAME,
+            MODEL_NAME2,
             trust_remote_code=False,
         )
 
@@ -22,7 +23,7 @@ class Embedder:
             texts: Texts to embed as documents.
 
         Returns:
-            One normalized 768-dimensional vector per input text.
+            One normalized 384-dimensional vector per input text.
         """
         document_texts = [f"search_document: {text}" for text in texts]
         return self.__encode_texts(document_texts)
@@ -34,7 +35,7 @@ class Embedder:
             query: User request to embed for semantic search.
 
         Returns:
-            A normalized 768-dimensional query vector.
+            A normalized 384-dimensional query vector.
         """
         query_vector = self.__encode_texts([f"search_query: {query}"])
         return query_vector[0]

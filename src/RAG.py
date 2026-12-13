@@ -12,13 +12,15 @@ from Helper import (
     load_json_file,
 )
 from SLM import SLM
-from SLM.embedding import MODEL_NAME, Embedder
+from SLM.embedding import MODEL_NAME2, Embedder
 from llm_sdk import Small_LLM_Model
 import time
 
 
 TOP_K: int = 10
-RETRIEVAL_CACHE_VERSION = f"vector-only-v1:{MODEL_NAME}"
+RETRIEVAL_CACHE_VERSION = (
+    f"vector-only-v1:relative-path-v1:{MODEL_NAME2}"
+)
 
 
 class RagError(Exception):
@@ -102,7 +104,7 @@ class RAG:
             chunk = self.__database.get_chunk(*chunk_key)
             print(f"load chunk: {time.perf_counter() - self.start}")
             sources.append(MinimalSource.model_construct(
-                file_path=str(chunk.file_path.resolve()),
+                file_path=self.__source_path(chunk.file_path),
                 first_character_index=chunk.start,
                 last_character_index=chunk.end,
             ))
@@ -260,6 +262,15 @@ class RAG:
         """Include retrieval and embedding versions in cached results."""
         database_version = self.__database.get_database_version()
         return f"{database_version}:{RETRIEVAL_CACHE_VERSION}"
+
+    @staticmethod
+    def __source_path(file_path: Path) -> str:
+        """Return a project-relative source path when it is under the cwd."""
+        resolved_path = file_path.resolve()
+        try:
+            return resolved_path.relative_to(Path.cwd().resolve()).as_posix()
+        except ValueError:
+            return str(resolved_path)
 
     def debug_db(self) -> None:
         """ Debug function to check what is stored into the db """

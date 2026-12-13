@@ -9,7 +9,7 @@ from typing import Iterable, Sequence, cast
 
 ChunkKey = tuple[str, int]
 SCHEMA_VERSION = 3
-EMBEDDING_DIMENSION = 768
+EMBEDDING_DIMENSION = 384
 
 
 class DataBaseHandler:
@@ -73,9 +73,6 @@ class DataBaseHandler:
                     REFERENCES chunks(hash_id, chunk_id)
                     ON DELETE CASCADE
             );
-            CREATE VIRTUAL TABLE IF NOT EXISTS chunk_vectors USING vec0(
-                embedding float[768]
-            );
             CREATE TABLE IF NOT EXISTS chunk_tokens (
                 hash_id TEXT NOT NULL,
                 chunk_id INTEGER NOT NULL,
@@ -102,6 +99,10 @@ class DataBaseHandler:
             CREATE INDEX IF NOT EXISTS idx_chunk_tokens_token
                 ON chunk_tokens(token);
             """
+        )
+        self.__db.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS chunk_vectors "
+            f"USING vec0(embedding float[{EMBEDDING_DIMENSION}])"
         )
         self.__db.execute(
             "INSERT OR IGNORE INTO database_metadata(id, version) "
