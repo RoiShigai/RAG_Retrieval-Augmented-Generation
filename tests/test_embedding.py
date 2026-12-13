@@ -24,7 +24,7 @@ class FakeSentenceTransformer:
         return [[0.5] * 384 for _ in texts]
 
 
-def test_embedder_loads_once_and_encodes_document_prefix(
+def test_embedder_loads_once_and_encodes_plain_text(
         monkeypatch: pytest.MonkeyPatch) -> None:
     FakeSentenceTransformer.model_names = []
     FakeSentenceTransformer.model_options = {}
@@ -46,9 +46,9 @@ def test_embedder_loads_once_and_encodes_document_prefix(
     ]
     assert FakeSentenceTransformer.model_options["trust_remote_code"] is False
     assert FakeSentenceTransformer.encoded_texts == [
-        "search_document: first document",
-        "search_document: second document",
-        "search_query: find this document",
+        "first document",
+        "second document",
+        "find this document",
     ]
     assert len(first[0]) == 384
     assert len(second[0]) == 384

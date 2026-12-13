@@ -19,7 +19,7 @@ import time
 
 TOP_K: int = 10
 RETRIEVAL_CACHE_VERSION = (
-    f"vector-only-v1:relative-path-v1:{MODEL_NAME2}"
+    f"vector-segments-v1:relative-path-v1:{MODEL_NAME2}"
 )
 
 

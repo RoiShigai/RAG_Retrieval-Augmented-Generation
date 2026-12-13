@@ -17,7 +17,7 @@ class Embedder:
         )
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        """Encode document text in batches.
+        """Encode formatted document samples in batches.
 
         Args:
             texts: Texts to embed as documents.
@@ -25,11 +25,10 @@ class Embedder:
         Returns:
             One normalized 384-dimensional vector per input text.
         """
-        document_texts = [f"search_document: {text}" for text in texts]
-        return self.__encode_texts(document_texts)
+        return self.__encode_texts(texts)
 
     def embed_query(self, query: str) -> list[float]:
-        """Encode a user query using Nomic's search-query prefix.
+        """Encode a user query without a model-specific prompt prefix.
 
         Args:
             query: User request to embed for semantic search.
@@ -37,11 +36,11 @@ class Embedder:
         Returns:
             A normalized 384-dimensional query vector.
         """
-        query_vector = self.__encode_texts([f"search_query: {query}"])
+        query_vector = self.__encode_texts([query])
         return query_vector[0]
 
     def __encode_texts(self, texts: list[str]) -> list[list[float]]:
-        """Encode already-prefixed text using the shared model instance."""
+        """Encode text using the shared model instance."""
         if not texts:
             return []
         vectors = cast(

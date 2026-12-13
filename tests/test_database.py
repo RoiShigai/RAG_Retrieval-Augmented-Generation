@@ -294,7 +294,10 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
     database.replace_file_chunks(
         source,
         chunks,
-        [[0.1] * 384, [0.2] * 384],
+        [
+            [[0.1] * 384, [0.15] * 384],
+            [[0.3] * 384],
+        ],
     )
 
     connection = sqlite3.connect(database_path)
@@ -302,19 +305,19 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
     sqlite_vec.load(connection)
     connection.enable_load_extension(False)
     mappings = connection.execute(
-        "SELECT hash_id, chunk_id, embedding_id "
-        "FROM chunk_embedding_map ORDER BY chunk_id"
+        "SELECT hash_id, chunk_id, segment_index, embedding_id "
+        "FROM chunk_embedding_map ORDER BY chunk_id, segment_index"
     ).fetchall()
     vector_ids = {
         row[0] for row in connection.execute(
             "SELECT rowid FROM chunk_vectors"
         )
     }
-    assert [(row[0], row[1]) for row in mappings] == [
-        (path_hash, 0), (path_hash, 1),
+    assert [(row[0], row[1], row[2]) for row in mappings] == [
+        (path_hash, 0, 0), (path_hash, 0, 1), (path_hash, 1, 0),
     ]
-    assert vector_ids == {row[2] for row in mappings}
-    nearest = database.search_vectors([0.1] * 384, 2)
+    assert vector_ids == {row[3] for row in mappings}
+    nearest = database.search_vectors([0.16] * 384, 2)
     assert [chunk_key for chunk_key, _distance in nearest] == [
         (path_hash, 0), (path_hash, 1),
     ]
@@ -332,13 +335,16 @@ def test_vectors_follow_chunk_replacement_and_file_deletion(
         file_path_hash=path_hash,
         file_content_hash=content_hash,
     )
-    database.replace_file_chunks(source, [replacement], [[0.3] * 384])
+    database.replace_file_chunks(
+        source, [replacement], [[[0.3] * 384, [0.4] * 384]]
+    )
     assert connection.execute(
-        "SELECT hash_id, chunk_id FROM chunk_embedding_map"
-    ).fetchall() == [(path_hash, 0)]
+        "SELECT hash_id, chunk_id, segment_index "
+        "FROM chunk_embedding_map ORDER BY segment_index"
+    ).fetchall() == [(path_hash, 0, 0), (path_hash, 0, 1)]
     assert connection.execute(
         "SELECT COUNT(*) FROM chunk_vectors"
-    ).fetchone() == (1,)
+    ).fetchone() == (2,)
 
     source.unlink()
     assert database.synchronize_corpus(tmp_path)

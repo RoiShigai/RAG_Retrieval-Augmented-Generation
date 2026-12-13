@@ -1,4 +1,5 @@
 import os
+import sqlite3
 from pathlib import Path
 
 from src.Algorithm.Match import BM25Index
@@ -84,5 +85,27 @@ def test_indexor_chunks_and_persists_text_files(
     assert any("searchable" in chunk.tokens for chunk in chunks)
     assert any(chunk.chunk_type.value == ChunkType.TEXT_SECTION.value
                for chunk in stored_chunks)
-    assert source.read_text() in embedder.texts
+    assert any(
+        source.read_text() in text
+        for text in embedder.texts
+    )
+    database.close()
+
+
+def test_long_parent_chunk_stores_multiple_segment_vectors(
+        tmp_path: Path, embedder: Embedder) -> None:
+    database_path = tmp_path / "index.db"
+    database = DataBaseHandler(database_path)
+    source = tmp_path / "long.txt"
+    source.write_text("alpha beta " * 40, encoding="utf-8")
+
+    Indexor(database, embedder, chunk_size=1000).generate_chunks(tmp_path)
+
+    connection = sqlite3.connect(database_path)
+    segments = connection.execute(
+        "SELECT chunk_id, segment_index FROM chunk_embedding_map "
+        "ORDER BY segment_index"
+    ).fetchall()
+    assert segments == [(0, 0), (0, 1), (0, 2)]
+    connection.close()
     database.close()

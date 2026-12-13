@@ -41,7 +41,7 @@ def test_database_version_is_persistent_and_changes_with_index_data(
     database = DataBaseHandler(database_path)
 
     initial_version = database.get_database_version()
-    assert initial_version.startswith("3:")
+    assert initial_version.startswith("4:")
     path_hash, content_hash = database.get_file_identity(source)
     database.update_file_metadata(source)
     database.close()

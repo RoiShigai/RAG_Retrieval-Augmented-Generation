@@ -8,7 +8,7 @@ from typing import Iterable, Sequence, cast
 
 
 ChunkKey = tuple[str, int]
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 EMBEDDING_DIMENSION = 384
 
 
@@ -68,7 +68,8 @@ class DataBaseHandler:
                 embedding_id INTEGER PRIMARY KEY,
                 hash_id TEXT NOT NULL,
                 chunk_id INTEGER NOT NULL,
-                UNIQUE(hash_id, chunk_id),
+                segment_index INTEGER NOT NULL,
+                UNIQUE(hash_id, chunk_id, segment_index),
                 FOREIGN KEY (hash_id, chunk_id)
                     REFERENCES chunks(hash_id, chunk_id)
                     ON DELETE CASCADE
@@ -114,6 +115,10 @@ class DataBaseHandler:
     def __migrate_schema(self) -> None:
         """Migrate legacy BM25 storage once and set the schema version."""
         version = self.__db.execute("PRAGMA user_version").fetchone()[0]
+        if not self.__has_column("chunk_embedding_map", "segment_index"):
+            raise RuntimeError(
+                "This database has the old vector schema; use a fresh database"
+            )
         if version >= SCHEMA_VERSION:
             return
 
@@ -383,18 +388,24 @@ class DataBaseHandler:
             raise ValueError(
                 f"Embedding must have {EMBEDDING_DIMENSION} values"
             )
+        candidate_count = top_k * 10
         rows = self.__db.execute(
             "SELECT m.hash_id, m.chunk_id, v.distance "
             "FROM chunk_vectors v "
             "JOIN chunk_embedding_map m ON m.embedding_id = v.rowid "
             "WHERE v.embedding MATCH ? AND k = ? "
             "ORDER BY v.distance",
-            (sqlite_vec.serialize_float32(vector), top_k),
+            (sqlite_vec.serialize_float32(vector), candidate_count),
         ).fetchall()
-        return [
-            ((row[0], row[1]), float(row[2]))
-            for row in rows
-        ]
+        best_distances: dict[ChunkKey, float] = {}
+        for hash_id, chunk_id, distance in rows:
+            chunk_key = (hash_id, chunk_id)
+            current_distance = best_distances.get(chunk_key)
+            if current_distance is None or distance < current_distance:
+                best_distances[chunk_key] = distance
+        return sorted(
+            best_distances.items(), key=lambda match: match[1]
+        )[:top_k]
 
     def synchronize_corpus(self, corpus: Path) -> bool:
         """Remove deleted files and report whether indexing is required."""
@@ -517,14 +528,14 @@ class DataBaseHandler:
             self,
             filename: Path,
             chunks: Iterable[Chunk],
-            embeddings: Sequence[Sequence[float]] | None = None,
+            embeddings: Sequence[Sequence[Sequence[float]]] | None = None,
             ) -> None:
         """Replace file chunks and their optional embeddings atomically.
 
         Args:
             filename: Source file whose chunks are being replaced.
             chunks: New chunks generated from the source file.
-            embeddings: Optional vector for each chunk in the same order.
+            embeddings: Segment vectors for each chunk in the same order.
 
         Raises:
             ValueError: If vectors do not match the chunks or model dimension.
@@ -564,26 +575,36 @@ class DataBaseHandler:
                 token_rows,
             )
             if vector_list is not None:
-                for chunk, vector in zip(chunk_list, vector_list):
-                    self.__insert_chunk_embedding(chunk, vector)
+                for chunk, segments in zip(chunk_list, vector_list):
+                    for segment_index, vector in enumerate(segments):
+                        self.__insert_chunk_embedding(
+                            chunk, segment_index, vector
+                        )
             self.__increment_database_version()
 
     def __validate_embeddings(
             self,
             chunks: list[Chunk],
-            embeddings: Sequence[Sequence[float]] | None,
-            ) -> list[list[float]] | None:
+            embeddings: Sequence[Sequence[Sequence[float]]] | None,
+            ) -> list[list[list[float]]] | None:
         """Validate vector count and size before starting the transaction."""
         if embeddings is None:
             return None
-        vectors = [list(vector) for vector in embeddings]
-        if len(vectors) != len(chunks):
-            raise ValueError("Every chunk must have one embedding")
-        if any(len(vector) != EMBEDDING_DIMENSION for vector in vectors):
-            raise ValueError(
-                f"Embeddings must have {EMBEDDING_DIMENSION} values"
-            )
-        return vectors
+        vector_groups = [
+            [list(vector) for vector in group]
+            for group in embeddings
+        ]
+        if len(vector_groups) != len(chunks):
+            raise ValueError("Every chunk must have embedding vectors")
+        if any(not group for group in vector_groups):
+            raise ValueError("Every chunk must have at least one vector")
+        for group in vector_groups:
+            if any(
+                    len(vector) != EMBEDDING_DIMENSION for vector in group):
+                raise ValueError(
+                    f"Embeddings must have {EMBEDDING_DIMENSION} values"
+                )
+        return vector_groups
 
     def __delete_file_embeddings(self, hash_id: str) -> None:
         """Delete vector rows and their chunk mappings for one file."""
@@ -600,12 +621,15 @@ class DataBaseHandler:
         )
 
     def __insert_chunk_embedding(
-            self, chunk: Chunk, embedding: list[float]) -> None:
-        """Insert a vector linked to the chunk's composite key."""
+            self,
+            chunk: Chunk,
+            segment_index: int,
+            embedding: list[float]) -> None:
+        """Insert a segment vector linked to its parent chunk."""
         cursor = self.__db.execute(
-            "INSERT INTO chunk_embedding_map(hash_id, chunk_id) "
-            "VALUES (?, ?)",
-            (chunk.file_path_hash, chunk.id),
+            "INSERT INTO chunk_embedding_map(hash_id, chunk_id, "
+            "segment_index) VALUES (?, ?, ?)",
+            (chunk.file_path_hash, chunk.id, segment_index),
         )
         embedding_id = cursor.lastrowid
         if embedding_id is None:

@@ -9,6 +9,7 @@ from typing import List, cast
 from pathlib import Path
 
 MAX_CHUNK_SIZE = 500
+EMBEDDING_SAMPLE_SIZE = 196
 
 
 class Indexor:
@@ -98,7 +99,7 @@ class Indexor:
                     if include_existing:
                         fresh_chunks[(path_hash, chunk.id)] = chunk
 
-                embeddings = self.__embed_chunks(path, chunks)
+                embeddings = self.__embed_chunks(root_file, path, chunks)
                 self.__database.update_file_metadata(path)
                 self.__database.replace_file_chunks(
                     path, chunks, embeddings
@@ -118,8 +119,58 @@ class Indexor:
         return list(chunks_by_key.values())
 
     def __embed_chunks(
-            self, path: Path, chunks: list[Chunk]) -> list[list[float]]:
-        """Embed the source ranges represented by the chunks."""
+            self,
+            root: Path,
+            path: Path,
+            chunks: list[Chunk],
+            ) -> list[list[list[float]]]:
+        """Embed short, contextual samples for each parent chunk."""
         source = path.read_text(encoding="utf-8")
-        texts = [source[chunk.start:chunk.end] for chunk in chunks]
-        return cast(list[list[float]], self.__embedder.embed_documents(texts))
+        try:
+            file_label = path.resolve().relative_to(
+                Path.cwd().resolve()
+            ).as_posix()
+        except ValueError:
+            file_label = path.relative_to(root).as_posix()
+
+        samples: list[str] = []
+        sample_counts: list[int] = []
+        for chunk in chunks:
+            chunk_text = source[chunk.start:chunk.end]
+            text_samples = self.__split_text(chunk_text)
+            sample_counts.append(len(text_samples))
+            samples.extend(
+                f"file: {file_label} chunk: {chunk.chunk_type.value} "
+                f"text: {sample}"
+                for sample in text_samples
+            )
+
+        vectors = cast(
+            list[list[float]], self.__embedder.embed_documents(samples)
+        )
+        return self.__group_vectors(vectors, sample_counts)
+
+    def __split_text(self, text: str) -> list[str]:
+        """Split source text into bounded character windows."""
+        if not text:
+            return [""]
+        return [
+            text[start:start + EMBEDDING_SAMPLE_SIZE]
+            for start in range(0, len(text), EMBEDDING_SAMPLE_SIZE)
+        ]
+
+    def __group_vectors(
+            self,
+            vectors: list[list[float]],
+            sample_counts: list[int],
+            ) -> list[list[list[float]]]:
+        """Group sequential sample vectors under their parent chunks."""
+        expected_count = sum(sample_counts)
+        if len(vectors) != expected_count:
+            raise ValueError("Every text sample must have one embedding")
+        grouped_vectors: list[list[list[float]]] = []
+        offset = 0
+        for sample_count in sample_counts:
+            grouped_vectors.append(vectors[offset:offset + sample_count])
+            offset += sample_count
+        return grouped_vectors
