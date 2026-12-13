@@ -9,8 +9,10 @@ class FakeEmbedder(Embedder):
     def __init__(self) -> None:
         self.texts: list[str] = []
         self.queries: list[str] = []
+        self.batches: list[list[str]] = []
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        self.batches.append(list(texts))
         self.texts.extend(texts)
         return [[0.0] * 384 for _ in texts]
 

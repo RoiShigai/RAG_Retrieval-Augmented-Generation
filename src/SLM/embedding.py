@@ -47,7 +47,7 @@ class Embedder:
             Sequence[Sequence[float]],
             self.__model.encode(
                 texts,
-                batch_size=32,
+                batch_size=16,
                 convert_to_numpy=True,
                 normalize_embeddings=True,
                 show_progress_bar=False,

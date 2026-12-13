@@ -1,5 +1,9 @@
 from src.Indexor.Chunker.Tokenizer.MarkDownTokenizer import MarkDownTokenizer
 from src.Indexor.Chunker.Tokenizer.PythonTokenizer import PythonTokenizer
+from src.Indexor.Chunker.Tokenizer.TokenNormalizer import (
+    normalize_identifier,
+    tokenize_range,
+)
 
 
 def test_tokenize_01():
@@ -46,6 +50,16 @@ def test_tokenize_05():
         "this56", "a", "string67", "that", "555", "is", "being",
         "tested",
     ] == result
+
+
+def test_tokenize_range_keeps_identifiers_crossing_range_edges() -> None:
+    source = "before superLongIdentifier after"
+    start = source.index("Long") + 1
+    end = source.index("Identifier") + 3
+
+    assert tokenize_range(source, start, end) == normalize_identifier(
+        "superLongIdentifier"
+    )
 
 
 def test_python_tokenizer_01():

@@ -109,3 +109,31 @@ def test_long_parent_chunk_stores_multiple_segment_vectors(
     assert segments == [(0, 0), (0, 1), (0, 2)]
     connection.close()
     database.close()
+
+
+def test_embedding_batches_are_filled_across_files(
+        tmp_path: Path, embedder: Embedder) -> None:
+    database_path = tmp_path / "index.db"
+    database = DataBaseHandler(database_path)
+    for file_number in range(3):
+        source = tmp_path / f"file_{file_number}.txt"
+        source.write_text("word " * 400, encoding="utf-8")
+
+    Indexor(database, embedder, chunk_size=2000).generate_chunks(tmp_path)
+
+    batches = getattr(embedder, "batches")
+    assert [len(batch) for batch in batches] == [32, 1]
+    assert all(
+        f"file_{file_number}.txt" in " ".join(batches[0])
+        for file_number in range(3)
+    )
+    connection = sqlite3.connect(database_path)
+    vectors_per_file = connection.execute(
+        "SELECT f.path, COUNT(m.embedding_id) "
+        "FROM chunk_embedding_map m "
+        "JOIN files f ON f.hash_id = m.hash_id "
+        "GROUP BY f.path ORDER BY f.path"
+    ).fetchall()
+    assert [count for _path, count in vectors_per_file] == [11, 11, 11]
+    connection.close()
+    database.close()

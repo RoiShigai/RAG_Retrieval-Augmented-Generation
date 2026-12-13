@@ -133,9 +133,9 @@ class PythonChunker(FileChunker):
         Take the input function node and return a list of chunk representing it
         """
         start, end = self.__node_range(offset, node)
-        tokens = self.__tokenizer.tokens_for_range(start, end)
 
         if self.__fits_character_limit(source, start, end):
+            tokens = self.__tokenizer.tokens_for_range(start, end)
             return [
                 Chunk(
                     id=self.__id_generator.next(),
@@ -217,9 +217,9 @@ class PythonChunker(FileChunker):
         Return a list of Chunk representing a class from a python file
         """
         start, end = self.__node_range(offset, node)
-        tokens = self.__tokenizer.tokens_for_range(start, end)
 
         if self.__fits_character_limit(source, start, end):
+            tokens = self.__tokenizer.tokens_for_range(start, end)
             return [
                 Chunk(
                     id=self.__id_generator.next(),

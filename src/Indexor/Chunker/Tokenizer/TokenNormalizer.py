@@ -7,6 +7,7 @@ from typing import List
 _CAMEL_PARTS = re.compile(
     r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z][a-z]|\b)|\d+"
 )
+_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_\-.]+")
 
 
 def normalize_identifier(identifier: str) -> List[str]:
@@ -34,20 +35,39 @@ def normalize_identifier(identifier: str) -> List[str]:
 def tokenize_text(source: str) -> List[str]:
     """Tokenize text using the normalization shared by indexing and queries."""
     result: List[str] = []
-    for raw in re.findall(r"[A-Za-z0-9_\-.]+", source):
+    for raw in _TOKEN_PATTERN.findall(source):
         result.extend(normalize_identifier(raw))
     return result
 
 
 def tokenize_range(source: str, start: int, end: int) -> List[str]:
     """Tokenize a source range while retaining tokens crossing its edges."""
+    if end <= 0 or start >= end or start >= len(source):
+        return []
+
+    range_start = max(start, 0)
+    range_end = min(end, len(source))
+    scan_start = range_start
+    while scan_start > 0 and _is_token_character(source[scan_start - 1]):
+        scan_start -= 1
+    scan_end = range_end
+    while scan_end < len(source) and _is_token_character(source[scan_end]):
+        scan_end += 1
+
     result: List[str] = []
-    for match in re.finditer(r"[A-Za-z0-9_\-.]+", source):
-        if match.start() >= end:
+    for match in _TOKEN_PATTERN.finditer(source, scan_start, scan_end):
+        if match.start() >= range_end:
             break
-        if match.end() > start:
+        if match.end() > range_start:
             result.extend(normalize_identifier(match.group()))
     return result
+
+
+def _is_token_character(character: str) -> bool:
+    """Return whether a character can be part of a normalized token."""
+    return character.isascii() and (
+        character.isalnum() or character in "_-."
+    )
 
 
 def add_context_tokens(

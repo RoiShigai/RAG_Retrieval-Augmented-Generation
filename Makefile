@@ -22,4 +22,4 @@ clean:
 	rm -rf .mypy_cache .pytest_cache build dist *.egg-info
 
 fclean: clean delete_cache
-	rm -rf data/processed
+	rm -rf data/processed/database.db
