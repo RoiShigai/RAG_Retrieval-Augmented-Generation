@@ -17,6 +17,9 @@ index:
 delete_cache:
 	rm -rf data/cache
 
+show-gpu:
+	nvidia-smi --query-gpu=utilization.gpu,utilization.memory,memory.used,memory.total,power.draw,temperature.gpu --format=csv -l 1
+
 clean:
 	find . -type f -name '*.py[co]' -delete -o -type d -name __pycache__ -delete
 	rm -rf .mypy_cache .pytest_cache build dist *.egg-info

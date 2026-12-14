@@ -1,0 +1,35 @@
+We need to increased the GPU workload.
+actually with a batch of 384 we enable to use 4go of VRAM which is good
+the issue now is that the Gpu wait really long time at doing nothing.
+The utilization drops and then sometimes peak accordingly.
+
+investigation: 
+This suggests the GPU receives work, processes it, and then waits.
+
+Increasing the batch size increases the amount of work per inference call, but doesn't necessarily increase the frequency of calls.
+
+I would now investigate three things:
+
+    CPU tokenization.
+
+    Time spent preparing samples.
+
+    Time spent persisting completed files.
+
+5. What I would do next
+
+I'd like to avoid prematurely introducing multiprocessing or complicated CUDA optimizations.
+
+First, let's establish whether the bottleneck is actually encoding or feeding the GPU.
+
+Please send me the following:
+
+    Your total number of samples for the complete VLLM corpus.
+
+    The average number of tokens per sample.
+
+    The encoding duration and throughput at batch sizes 256 and 384.
+
+    Whether you're still getting approximately nine minutes overall.
+
+Objective investigate the pipeline to check why does that fall of GPU utilization happens.

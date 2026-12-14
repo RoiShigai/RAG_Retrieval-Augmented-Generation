@@ -12,7 +12,7 @@ import time
 
 MAX_CHUNK_SIZE = 500
 EMBEDDING_SAMPLE_SIZE = 224
-EMBEDDING_BATCH_SIZE = 16
+EMBEDDING_BATCH_SIZE = 384
 
 
 @dataclass
@@ -90,7 +90,6 @@ class Indexor:
 
         for path in root_file.rglob("*"):
             if path.is_file() and path.suffix in self.SUPPORTED_EXTENSION:
-                print(f" index file start: {time.perf_counter() - self.start}")
                 self.__index_file(
                     root_file,
                     path,
@@ -100,13 +99,10 @@ class Indexor:
                     batch_texts,
                     batch_owners,
                 )
-                print(f"index file finish: {time.perf_counter() - self.start}")
 
         if batch_texts:
-            print(f"embeded start: {time.perf_counter() - self.start}")
             self.__embed_batch(batch_texts, batch_owners, pending_files)
             self.__store_ready_files(pending_files)
-            print(f"store finish: {time.perf_counter() - self.start}")
         if pending_files:
             raise RuntimeError("Some file embeddings were not completed")
 
@@ -215,7 +211,6 @@ class Indexor:
             batch_owners: list[tuple[Path, int, int]],
             ) -> None:
         """Fill batches across files and save files when vectors are ready."""
-        print(f" chunk id start: {time.perf_counter() - self.start}")
         for text, owner in samples:
             batch_texts.append(text)
             batch_owners.append(owner)
@@ -224,7 +219,6 @@ class Indexor:
                 self.__store_ready_files(pending_files)
                 batch_texts.clear()
                 batch_owners.clear()
-        print(f" chunk id end: {time.perf_counter() - self.start}")
 
     def __embed_batch(
             self,

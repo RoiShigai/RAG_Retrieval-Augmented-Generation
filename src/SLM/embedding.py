@@ -1,4 +1,6 @@
 from typing import Sequence, cast
+import numpy as np
+import torch
 
 MODEL_NAME = "nomic-ai/nomic-embed-text-v1.5"
 MODEL_NAME2 = "sentence-transformers/all-MiniLM-L6-v2"
@@ -13,6 +15,8 @@ class Embedder:
 
         self.__model = SentenceTransformer(
             MODEL_NAME2,
+            device="cuda",
+            model_kwargs={"torch_dtype": "float16"},
             trust_remote_code=False,
         )
 
@@ -42,18 +46,25 @@ class Embedder:
     def __encode_texts(self, texts: list[str]) -> list[list[float]]:
         """Encode text using the shared model instance."""
         if not texts:
-            return []
-        vectors = cast(
-            Sequence[Sequence[float]],
-            self.__model.encode(
-                texts,
-                batch_size=16,
-                convert_to_numpy=True,
-                normalize_embeddings=True,
-                show_progress_bar=False,
-            ),
+            return np.empty((0, 384), dtype=np.float32)
+       #vectors = cast(
+       #    Sequence[Sequence[float]],
+       #    self.__model.encode(
+       #        texts,
+       #        batch_size=16,
+       #        convert_to_numpy=True,
+       #        normalize_embeddings=True,
+       #        show_progress_bar=False,
+       #    ),
+       #)
+        torch.cuda.synchronize()
+        vectors =  self.__model.encode(
+            texts,
+            batch_size=384,
+            convert_to_numpy=True,
+            normalize_embeddings=True,
+            show_progress_bar=False,
         )
-        return [
-            [float(value) for value in vector]
-            for vector in vectors
-        ]
+        torch.cuda.synchronize()
+        return vectors.astype(np.float32, copy=False)
+        #return np.asarray(vectors, dtype=np.float32)

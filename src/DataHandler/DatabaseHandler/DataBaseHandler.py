@@ -5,6 +5,7 @@ import sqlite_vec  # type: ignore[import-untyped]
 from Indexor import Chunk, ChunkType
 from pathlib import Path
 from typing import Iterable, Sequence, cast
+from collections import Counter
 
 
 ChunkKey = tuple[str, int]
@@ -551,8 +552,9 @@ class DataBaseHandler:
         token_rows: list[tuple[str, int, str, int]] = []
         for chunk in chunk_list:
             frequencies: dict[str, int] = {}
-            for token in chunk.tokens:
-                frequencies[token] = frequencies.get(token, 0) + 1
+           #for token in chunk.tokens:
+           #    frequencies[token] = frequencies.get(token, 0) + 1
+            frequencies = Counter(chunk.tokens)
             token_rows.extend(
                 (chunk.file_path_hash, chunk.id, token, frequency)
                 for token, frequency in frequencies.items()
@@ -590,21 +592,21 @@ class DataBaseHandler:
         """Validate vector count and size before starting the transaction."""
         if embeddings is None:
             return None
-        vector_groups = [
-            [list(vector) for vector in group]
-            for group in embeddings
-        ]
-        if len(vector_groups) != len(chunks):
+       #vector_groups = [
+       #    [list(vector) for vector in group]
+       #    for group in embeddings
+       #]
+        if len(embeddings) != len(chunks):
             raise ValueError("Every chunk must have embedding vectors")
-        if any(not group for group in vector_groups):
-            raise ValueError("Every chunk must have at least one vector")
-        for group in vector_groups:
+        for group in embeddings:
+            if len(group) == 0:
+                raise ValueError("Every chunk must have at least one vector")
             if any(
                     len(vector) != EMBEDDING_DIMENSION for vector in group):
                 raise ValueError(
                     f"Embeddings must have {EMBEDDING_DIMENSION} values"
                 )
-        return vector_groups
+        return embeddings
 
     def __delete_file_embeddings(self, hash_id: str) -> None:
         """Delete vector rows and their chunk mappings for one file."""
