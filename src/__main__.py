@@ -5,29 +5,56 @@ import fire
 import sys
 
 
-def index(max_chunk_size):
+def index(max_chunk_size: int = 2000, embedding: bool = False) -> None:
+    """Index a corpus using BM25 and, optionally, embeddings.
+
+    Args:
+        max_chunk_size: Maximum source characters in a chunk.
+        embedding: Enable embedding generation and vector search.
     """
-        Indexing function called by Fire plugin
-    """
-    rag = RAG(Path("data/processed/database.db"))
+    rag = RAG(
+        Path("data/processed/database.db"),
+        embedding=embedding,
+    )
     rag.index(max_chunk_size=max_chunk_size)
 
 
-def search(query: str, k: int) -> None:
+def search(query: str, k: int, embedding: bool = False) -> None:
+    """Search for the most relevant chunks.
+
+    Args:
+        query: User request to search for.
+        k: Maximum number of chunks to return.
+        embedding: Enable vector search for this request.
     """
-        Search the k most relevant chunks for a UserQuery
-        This function is meant to be called by the Fire plugin
-    """
-    rag = RAG(Path("data/processed/database.db"))
+    rag = RAG(
+        Path("data/processed/database.db"),
+        embedding=embedding,
+    )
     res = rag.search(query, k)
     print("result:")
     for r in res:
         print(r)
 
 
-def search_dataset(dataset_path: str, k: int, save_directory: str) -> None:
-    """ Search dataset function called by Fire plugin """
-    rag = RAG(Path("data/processed/database.db"))
+def search_dataset(
+        dataset_path: str,
+        k: int,
+        save_directory: str,
+        embedding: bool = False,
+        ) -> None:
+    """Search a dataset and save its retrieval results.
+
+    Args:
+        dataset_path: Path to the questions dataset.
+        k: Maximum number of chunks to return per question.
+        save_directory: Directory where results are written.
+        embedding: Enable vector search for each question.
+    """
+    rag = RAG(
+        Path("data/processed/database.db"),
+        embedding=embedding,
+    )
     answer = rag.search_dataset(
         Path(dataset_path),
         k,
@@ -42,12 +69,18 @@ def search_dataset(dataset_path: str, k: int, save_directory: str) -> None:
         )
 
 
-def answer(query: str, k: int) -> None:
+def answer(query: str, k: int, embedding: bool = False) -> None:
+    """Answer one request using its retrieved context.
+
+    Args:
+        query: User request to answer.
+        k: Maximum number of chunks to retrieve.
+        embedding: Enable vector search during retrieval.
     """
-        Answer a single query using the retrieved context
-        This function is meant to be called with Fire plugin
-    """
-    rag = RAG(Path("data/processed/database.db"))
+    rag = RAG(
+        Path("data/processed/database.db"),
+        embedding=embedding,
+    )
     rag.answer(query, k)
 
 
@@ -69,6 +102,7 @@ def evaluate(
         student_search_results_path: str,
         dataset_path: str) -> None:
     ...
+
 
 def test() -> None:
     rag = RAG(Path("data/processed/database.db"))

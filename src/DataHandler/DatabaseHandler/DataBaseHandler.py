@@ -289,6 +289,76 @@ class DataBaseHandler:
             file_path_hash=hash_id, file_content_hash=row[2],
         )
 
+    def get_file_chunks(self, filename: Path) -> list[Chunk]:
+        """Return a file's stored chunks without loading their BM25 tokens.
+
+        Args:
+            filename: Source file whose chunks should be loaded.
+
+        Returns:
+            Stored chunks in chunk identifier order.
+        """
+        hash_id = self.__path_hash(filename)
+        rows = self.__db.execute(
+            "SELECT c.chunk_id, f.path, f.content_hash, c.start, c.end, "
+            "c.chunk_type, c.parent_id, c.hash_id "
+            "FROM chunks c JOIN files f ON c.hash_id = f.hash_id "
+            "WHERE c.hash_id = ? ORDER BY c.chunk_id",
+            (hash_id,),
+        ).fetchall()
+        return [
+            Chunk(
+                id=row[0],
+                file_path=Path(row[1]),
+                start=row[3],
+                end=row[4],
+                chunk_type=ChunkType(row[5]),
+                parent_id=row[6],
+                tokens=[],
+                file_path_hash=row[7],
+                file_content_hash=row[2],
+            )
+            for row in rows
+        ]
+
+    def file_has_complete_embeddings(self, filename: Path) -> bool:
+        """Return whether every stored chunk in a file has a vector.
+
+        Args:
+            filename: Source file to check.
+
+        Returns:
+            True if every chunk has at least one stored vector.
+        """
+        hash_id = self.__path_hash(filename)
+        missing = self.__db.execute(
+            "SELECT 1 FROM chunks c "
+            "WHERE c.hash_id = ? AND NOT EXISTS ("
+            "SELECT 1 FROM chunk_embedding_map m "
+            "JOIN chunk_vectors v ON v.rowid = m.embedding_id "
+            "WHERE m.hash_id = c.hash_id AND m.chunk_id = c.chunk_id) "
+            "LIMIT 1",
+            (hash_id,),
+        ).fetchone()
+        return missing is None
+
+    def get_chunk_vector_coverage(self) -> tuple[int, int]:
+        """Return total chunks and chunks with at least one stored vector.
+
+        Returns:
+            Total chunks and the number of chunks covered by vectors.
+        """
+        total = self.__db.execute(
+            "SELECT COUNT(*) FROM chunks"
+        ).fetchone()[0]
+        covered = self.__db.execute(
+            "SELECT COUNT(*) FROM chunks c WHERE EXISTS ("
+            "SELECT 1 FROM chunk_embedding_map m "
+            "JOIN chunk_vectors v ON v.rowid = m.embedding_id "
+            "WHERE m.hash_id = c.hash_id AND m.chunk_id = c.chunk_id)"
+        ).fetchone()[0]
+        return total, covered
+
     def store_bm25_index(
             self, index: dict[str, dict[ChunkKey, int]]) -> None:
         """
@@ -551,9 +621,6 @@ class DataBaseHandler:
         ]
         token_rows: list[tuple[str, int, str, int]] = []
         for chunk in chunk_list:
-            frequencies: dict[str, int] = {}
-           #for token in chunk.tokens:
-           #    frequencies[token] = frequencies.get(token, 0) + 1
             frequencies = Counter(chunk.tokens)
             token_rows.extend(
                 (chunk.file_path_hash, chunk.id, token, frequency)
@@ -584,18 +651,41 @@ class DataBaseHandler:
                         )
             self.__increment_database_version()
 
+    def replace_file_embeddings(
+            self,
+            filename: Path,
+            chunks: Iterable[Chunk],
+            embeddings: Sequence[Sequence[Sequence[float]]],
+            ) -> None:
+        """Replace vectors for a file without changing its BM25 chunks.
+
+        Args:
+            filename: Source file whose vectors should be replaced.
+            chunks: Stored chunks corresponding to the vectors.
+            embeddings: Segment vectors for each chunk in matching order.
+        """
+        hash_id = self.__path_hash(filename)
+        chunk_list = list(chunks)
+        vector_list = self.__validate_embeddings(chunk_list, embeddings)
+        if vector_list is None:
+            return
+        with self.__db:
+            self.__delete_file_embeddings(hash_id)
+            for chunk, segments in zip(chunk_list, vector_list):
+                for segment_index, vector in enumerate(segments):
+                    self.__insert_chunk_embedding(
+                        chunk, segment_index, vector
+                    )
+            self.__increment_database_version()
+
     def __validate_embeddings(
             self,
             chunks: list[Chunk],
             embeddings: Sequence[Sequence[Sequence[float]]] | None,
-            ) -> list[list[list[float]]] | None:
+            ) -> Sequence[Sequence[Sequence[float]]] | None:
         """Validate vector count and size before starting the transaction."""
         if embeddings is None:
             return None
-       #vector_groups = [
-       #    [list(vector) for vector in group]
-       #    for group in embeddings
-       #]
         if len(embeddings) != len(chunks):
             raise ValueError("Every chunk must have embedding vectors")
         for group in embeddings:
@@ -626,7 +716,7 @@ class DataBaseHandler:
             self,
             chunk: Chunk,
             segment_index: int,
-            embedding: list[float]) -> None:
+            embedding: Sequence[float]) -> None:
         """Insert a segment vector linked to its parent chunk."""
         cursor = self.__db.execute(
             "INSERT INTO chunk_embedding_map(hash_id, chunk_id, "

@@ -3,7 +3,7 @@ from Algorithm import DatabaseBM25Index
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from DataHandler import CacheHandler
 from pathlib import Path
-from typing import List
+from typing import List, Sequence, cast
 from Model import (
     MinimalSource, MinimalSearchResults, MinimalAnswer, UnansweredQuestion,
 )
@@ -42,6 +42,7 @@ class RAG:
             corpus: Path = Path("data/raw/vllm-0.10.1"),
             cache_directory: Path = Path("data/cache"),
             embedder: Embedder | None = None,
+            embedding: bool = False,
             ) -> None:
         """Initialize RAG dependencies.
 
@@ -50,6 +51,7 @@ class RAG:
             corpus: Default directory to index.
             cache_directory: Directory used for query and answer caches.
             embedder: Optional preloaded embedder, created lazily if omitted.
+            embedding: Enable embedding indexing and vector search.
         """
         self.start = time.perf_counter()
         self.__corpus = corpus.resolve()
@@ -59,7 +61,8 @@ class RAG:
         self.__bm25 = DatabaseBM25Index(self.__database)
         self.__cache = CacheHandler(cache_directory)
         self.__model = None
-        self.__embedder = embedder
+        self.__embedding_enabled = embedding
+        self.__embedder = embedder if embedding else None
 
     def index(
             self,
@@ -68,7 +71,8 @@ class RAG:
         """
             Indexing method for the RAG. This method will launch
                 the indexor pipeline on a given corpus path and
-                will store the result into the RAG database.
+                will store the result into the RAG database. Embeddings
+                are generated only when this instance enables them.
 
             Parameters:
                 corpus: Path | The path to the corpus that will be indexed
@@ -79,7 +83,9 @@ class RAG:
         """
         selected_corpus = self.__corpus if corpus is None else corpus.resolve()
         indexor: Indexor = Indexor(
-            self.__database, self.__get_embedder(), max_chunk_size
+            self.__database,
+            self.__get_embedder() if self.__embedding_enabled else None,
+            max_chunk_size,
         )
         indexor.generate_chunks(selected_corpus, include_existing=False)
         self.__database.refresh_bm25_metadata()
@@ -89,18 +95,49 @@ class RAG:
             self,
             query: str,
             k: int) -> list[MinimalSource]:
-        """Return source locations matching the query."""
+        """Return matching source locations using the configured mode.
+
+        Args:
+            query: User request to search for.
+            k: Maximum number of source chunks to return.
+
+        Raises:
+            RagError: If embedding retrieval is enabled but vectors are
+                missing or incomplete.
+        """
+        if k <= 0:
+            return []
+        if self.__embedding_enabled:
+            total_chunks, embedded_chunks = (
+                self.__database.get_chunk_vector_coverage()
+            )
+            if total_chunks == 0:
+                return []
+            if embedded_chunks == 0:
+                raise RagError(
+                    "Only BM25 chunks, need reindexing for hybrid retrieval"
+                )
+            if embedded_chunks != total_chunks:
+                raise RagError(
+                    "Each chunk must have their corresponding vectors"
+                )
         cache_version = self.__get_cache_version()
         print(f"database version: {time.perf_counter() - self.start}")
         cached = self.__cache.get_search_result(query, k, cache_version)
         print(f"cache query: {time.perf_counter() - self.start}")
         if cached is not None:
             return cached
-        query_embedding = self.__get_embedder().embed_query(query)
-        matches = self.__database.search_vectors(query_embedding, k)
-        print(f"Vector matches: {time.perf_counter() - self.start}")
+        if self.__embedding_enabled:
+            query_embedding = self.__get_embedder().embed_query(query)
+            matches = self.__database.search_vectors(
+                cast(Sequence[float], query_embedding), k
+            )
+        else:
+            matches = self.__bm25.search([query], k)
         sources: list[MinimalSource] = []
-        for chunk_key, _distance in matches:
+        for chunk_key, _score in matches:
+            if not isinstance(chunk_key, tuple):
+                raise RagError("Database search returned an invalid chunk key")
             chunk = self.__database.get_chunk(*chunk_key)
             print(f"load chunk: {time.perf_counter() - self.start}")
             sources.append(MinimalSource.model_construct(
@@ -247,13 +284,16 @@ class RAG:
         if changed:
             Indexor(
                 self.__database,
-                self.__get_embedder(),
+                self.__get_embedder()
+                if self.__embedding_enabled else None,
             ).generate_chunks(self.__corpus, include_existing=False)
             self.__database.refresh_bm25_metadata()
             self.__bm25 = DatabaseBM25Index(self.__database)
 
     def __get_embedder(self) -> Embedder:
         """Create and retain the embedder used by indexing runs."""
+        if not self.__embedding_enabled:
+            raise RagError("Embedding is disabled for this RAG instance")
         if self.__embedder is None:
             self.__embedder = Embedder()
         return self.__embedder
@@ -261,7 +301,8 @@ class RAG:
     def __get_cache_version(self) -> str:
         """Include retrieval and embedding versions in cached results."""
         database_version = self.__database.get_database_version()
-        return f"{database_version}:{RETRIEVAL_CACHE_VERSION}"
+        mode = "embedding" if self.__embedding_enabled else "bm25"
+        return f"{database_version}:{RETRIEVAL_CACHE_VERSION}:{mode}"
 
     @staticmethod
     def __source_path(file_path: Path) -> str:

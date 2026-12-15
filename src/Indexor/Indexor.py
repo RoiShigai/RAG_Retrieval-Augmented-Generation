@@ -6,7 +6,7 @@ from .Chunker.Chunk import IdGenerator, Chunk
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from SLM.embedding import Embedder
 from tqdm import tqdm  # type: ignore[import-untyped]
-from typing import List, cast
+from typing import List, Sequence, cast
 from pathlib import Path
 import time
 
@@ -21,8 +21,9 @@ class _PendingFile:
 
     path: Path
     chunks: list[Chunk]
-    vectors_by_chunk: list[dict[int, list[float]]]
+    vectors_by_chunk: list[dict[int, Sequence[float]]]
     remaining_samples: int
+    replace_chunks: bool
 
 
 class Indexor:
@@ -46,13 +47,13 @@ class Indexor:
     def __init__(
             self,
             database: DataBaseHandler,
-            embedder: Embedder,
+            embedder: Embedder | None = None,
             chunk_size: int = MAX_CHUNK_SIZE) -> None:
         """Create an indexer with database and embedding dependencies.
 
         Args:
             database: Database used to check and persist indexed files.
-            embedder: Reusable model wrapper for document vectors.
+            embedder: Optional model wrapper for document vectors.
             chunk_size: Maximum chunk size in source characters.
         """
         self.__database = database
@@ -131,15 +132,28 @@ class Indexor:
         metadata = self.__database.get_file_metadata(path)
         if not modified:
             self.__update_timestamp(path, metadata)
-            return
+            if self.__embedder is None or (
+                    self.__database.file_has_complete_embeddings(path)):
+                return
+            chunks = self.__database.get_file_chunks(path)
+            replace_chunks = False
+        else:
+            path_hash, content_hash = self.__database.get_file_identity(path)
+            self.__id_generator.reset()
+            chunks = self.__chunker[path.suffix].chunk(path)
+            self.__set_chunk_identity(
+                path_hash, content_hash, chunks, include_existing,
+                fresh_chunks
+            )
+            if self.__embedder is None:
+                self.__database.update_file_metadata(path)
+                self.__database.replace_file_chunks(path, chunks)
+                return
+            replace_chunks = True
 
-        path_hash, content_hash = self.__database.get_file_identity(path)
-        self.__id_generator.reset()
-        chunks = self.__chunker[path.suffix].chunk(path)
-        self.__set_chunk_identity(
-            path_hash, content_hash, chunks, include_existing, fresh_chunks
+        pending_file, samples = self.__prepare_file(
+            root, path, chunks, replace_chunks
         )
-        pending_file, samples = self.__prepare_file(root, path, chunks)
         pending_files[path] = pending_file
         self.__queue_samples(
             samples,
@@ -170,7 +184,11 @@ class Indexor:
                 fresh_chunks[(path_hash, chunk.id)] = chunk
 
     def __prepare_file(
-            self, root: Path, path: Path, chunks: list[Chunk]
+            self,
+            root: Path,
+            path: Path,
+            chunks: list[Chunk],
+            replace_chunks: bool,
             ) -> tuple[_PendingFile, list[tuple[str, tuple[Path, int, int]]]]:
         """Format samples and record which parent chunk owns each one."""
         source = path.read_text(encoding="utf-8")
@@ -182,7 +200,7 @@ class Indexor:
             file_label = path.relative_to(root).as_posix()
 
         samples: list[tuple[str, tuple[Path, int, int]]] = []
-        vectors_by_chunk: list[dict[int, list[float]]] = []
+        vectors_by_chunk: list[dict[int, Sequence[float]]] = []
         for chunk_index, chunk in enumerate(chunks):
             chunk_text = source[chunk.start:chunk.end]
             text_samples = self.__split_text(chunk_text)
@@ -200,6 +218,7 @@ class Indexor:
             chunks=chunks,
             vectors_by_chunk=vectors_by_chunk,
             remaining_samples=len(samples),
+            replace_chunks=replace_chunks,
         )
         return pending_file, samples
 
@@ -227,8 +246,11 @@ class Indexor:
             pending_files: dict[Path, _PendingFile],
             ) -> None:
         """Embed one full batch and route vectors to their parent chunks."""
+        if self.__embedder is None:
+            raise RuntimeError("An embedder is required for vector batches")
         vectors = cast(
-            list[list[float]], self.__embedder.embed_documents(texts)
+            Sequence[Sequence[float]],
+            self.__embedder.embed_documents(texts),
         )
         if len(vectors) != len(owners):
             raise ValueError("Every text sample must have one embedding")
@@ -251,10 +273,15 @@ class Indexor:
                 [segments[index] for index in sorted(segments)]
                 for segments in pending_file.vectors_by_chunk
             ]
-            self.__database.update_file_metadata(path)
-            self.__database.replace_file_chunks(
-                path, pending_file.chunks, grouped_vectors
-            )
+            if pending_file.replace_chunks:
+                self.__database.update_file_metadata(path)
+                self.__database.replace_file_chunks(
+                    path, pending_file.chunks, grouped_vectors
+                )
+            else:
+                self.__database.replace_file_embeddings(
+                    path, pending_file.chunks, grouped_vectors
+                )
             del pending_files[path]
 
     def __update_timestamp(

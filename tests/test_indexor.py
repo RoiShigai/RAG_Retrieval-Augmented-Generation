@@ -1,10 +1,13 @@
 import os
+import importlib
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from src.Algorithm.Match import BM25Index
 from src.DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
-from src.Indexor.Indexor import Indexor
+from src.Indexor.Indexor import EMBEDDING_SAMPLE_SIZE, Indexor
 from src.Indexor.Chunker.Chunk import ChunkType
 from src.SLM.embedding import Embedder
 
@@ -106,13 +109,25 @@ def test_long_parent_chunk_stores_multiple_segment_vectors(
         "SELECT chunk_id, segment_index FROM chunk_embedding_map "
         "ORDER BY segment_index"
     ).fetchall()
-    assert segments == [(0, 0), (0, 1), (0, 2)]
+    expected_segments = [
+        (0, segment_index)
+        for segment_index in range(
+            (len(source.read_text(encoding="utf-8"))
+             + EMBEDDING_SAMPLE_SIZE - 1) // EMBEDDING_SAMPLE_SIZE
+        )
+    ]
+    assert segments == expected_segments
     connection.close()
     database.close()
 
 
 def test_embedding_batches_are_filled_across_files(
-        tmp_path: Path, embedder: Embedder) -> None:
+        tmp_path: Path,
+        embedder: Embedder,
+        monkeypatch: pytest.MonkeyPatch,
+        ) -> None:
+    indexor_module = importlib.import_module("src.Indexor.Indexor")
+    monkeypatch.setattr(indexor_module, "EMBEDDING_BATCH_SIZE", 16)
     database_path = tmp_path / "index.db"
     database = DataBaseHandler(database_path)
     for file_number in range(3):
@@ -122,10 +137,18 @@ def test_embedding_batches_are_filled_across_files(
     Indexor(database, embedder, chunk_size=2000).generate_chunks(tmp_path)
 
     batches = getattr(embedder, "batches")
-    assert [len(batch) for batch in batches] == [32, 1]
-    assert all(
-        f"file_{file_number}.txt" in " ".join(batches[0])
-        for file_number in range(3)
+    sample_count = (
+        2000 + EMBEDDING_SAMPLE_SIZE - 1
+    ) // EMBEDDING_SAMPLE_SIZE
+    total_samples = sample_count * 3
+    assert [len(batch) for batch in batches] == [16, total_samples - 16]
+    assert any(
+        len({
+            file_number
+            for file_number in range(3)
+            if f"file_{file_number}.txt" in " ".join(batch)
+        }) > 1
+        for batch in batches
     )
     connection = sqlite3.connect(database_path)
     vectors_per_file = connection.execute(
@@ -134,6 +157,8 @@ def test_embedding_batches_are_filled_across_files(
         "JOIN files f ON f.hash_id = m.hash_id "
         "GROUP BY f.path ORDER BY f.path"
     ).fetchall()
-    assert [count for _path, count in vectors_per_file] == [11, 11, 11]
+    assert [count for _path, count in vectors_per_file] == [
+        sample_count, sample_count, sample_count
+    ]
     connection.close()
     database.close()

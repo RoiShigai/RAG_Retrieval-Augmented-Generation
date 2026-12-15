@@ -1,4 +1,6 @@
 import pytest
+import numpy as np
+from numpy.typing import NDArray
 
 from src.SLM.embedding import Embedder
 
@@ -11,14 +13,14 @@ class FakeEmbedder(Embedder):
         self.queries: list[str] = []
         self.batches: list[list[str]] = []
 
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+    def embed_documents(self, texts: list[str]) -> NDArray[np.float32]:
         self.batches.append(list(texts))
         self.texts.extend(texts)
-        return [[0.0] * 384 for _ in texts]
+        return np.zeros((len(texts), 384), dtype=np.float32)
 
-    def embed_query(self, query: str) -> list[float]:
+    def embed_query(self, query: str) -> NDArray[np.float32]:
         self.queries.append(query)
-        return [0.0] * 384
+        return np.zeros(384, dtype=np.float32)
 
 
 @pytest.fixture
