@@ -1,6 +1,7 @@
 from Indexor.Indexor import Indexor
 from Indexor.Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
 from Algorithm import DatabaseBM25Index
+from Algorithm.Match import ChunkKey
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from DataHandler import CacheHandler
 from pathlib import Path
@@ -94,6 +95,7 @@ class RAG:
         )
         indexor.generate_chunks(selected_corpus, include_existing=False)
         self.__database.refresh_bm25_metadata()
+        self.__bm25 = DatabaseBM25Index(self.__database)
         print("End of Indexing...")
 
     def search(
@@ -139,21 +141,26 @@ class RAG:
             )
         else:
             matches = self.__bm25.search([query], k)
+        sources = self.__sources_from_matches(matches)
+        self.__cache.store_search_result(
+            query, k, cache_version, sources
+        )
+        return sources
+
+    def __sources_from_matches(
+            self, matches: list[tuple[ChunkKey, float]]
+            ) -> list[MinimalSource]:
+        """Load source ranges for ranked chunk matches."""
         sources: list[MinimalSource] = []
         for chunk_key, _score in matches:
             if not isinstance(chunk_key, tuple):
                 raise RagError("Database search returned an invalid chunk key")
             chunk = self.__database.get_chunk(*chunk_key)
-            print(f"load chunk: {time.perf_counter() - self.start}")
             sources.append(MinimalSource.model_construct(
                 file_path=self.__source_path(chunk.file_path),
                 first_character_index=chunk.start,
                 last_character_index=chunk.end,
             ))
-        self.__cache.store_search_result(
-            query, k, cache_version, sources
-        )
-        print(f"cache storing: {time.perf_counter() - self.start}")
         return sources
 
     def search_dataset(
@@ -161,7 +168,7 @@ class RAG:
             dataset_path: Path,
             k: int,
             save_directory: Path = Path("data/dataset")
-            ) -> None:
+            ) -> List[MinimalSearchResults]:
         """
             Read a given dataset containing User request and
                 search the top K chunks to answers each request and
@@ -176,30 +183,68 @@ class RAG:
             Return:
                 List of MinimalSearchResults object
         """
-        sources: List[MinimalSource] = []
-        answers: List[MinimalSearchResults] = []
         dataset_file = load_json_file(dataset_path)
         print(dataset_file)
         dataset: List[UnansweredQuestion] = [
                 UnansweredQuestion.model_construct(
                     question=q["question"], question_id=q["question_id"]
-                    )
+                )
                 for q in dataset_file["rag_questions"]
             ]
         print(f"data set construct: {time.perf_counter() - self.start}")
+        if self.__embedding_enabled:
+            return [
+                MinimalSearchResults.model_construct(
+                    question_id=question.question_id,
+                    question=question.question,
+                    retrieved_sources=self.search(question.question, k),
+                )
+                for question in dataset
+            ]
+        return self.__search_bm25_dataset(dataset, k)
 
-        for question in dataset:
-            sources = self.search(question.question, k)
-            print(f"question: {time.perf_counter() - self.start}")
-            answers.append(
-                    MinimalSearchResults.model_construct(
-                        question_id=question.question_id,
-                        question=question.question,
-                        retrieved_sources=sources
-                        )
-                    )
+    def __search_bm25_dataset(
+            self, dataset: List[UnansweredQuestion], k: int
+            ) -> List[MinimalSearchResults]:
+        """Batch uncached BM25 questions and retain their input order."""
+        cache_version = self.__get_cache_version()
+        results: list[list[MinimalSource] | None] = [
+            None for _ in dataset
+        ]
+        missing_indexes: list[int] = []
+        for index, question in enumerate(dataset):
+            cached = self.__cache.get_search_result(
+                question.question, k, cache_version
+            )
+            if cached is None:
+                missing_indexes.append(index)
+            else:
+                results[index] = cached
 
-        return answers
+        query_tokens = [
+            [dataset[index].question] for index in missing_indexes
+        ]
+        matches_by_query = self.__bm25.search_many(query_tokens, k)
+        for index, matches in zip(
+                missing_indexes, matches_by_query, strict=True):
+            question = dataset[index]
+            sources = self.__sources_from_matches(matches)
+            results[index] = sources
+            self.__cache.store_search_result(
+                question.question, k, cache_version, sources
+            )
+
+        completed: List[MinimalSearchResults] = []
+        for index, question in enumerate(dataset):
+            result_sources = results[index]
+            if result_sources is None:
+                raise RuntimeError("Dataset search result was not populated")
+            completed.append(MinimalSearchResults.model_construct(
+                question_id=question.question_id,
+                question=question.question,
+                retrieved_sources=result_sources,
+            ))
+        return completed
 
     def answer(
             self,

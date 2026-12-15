@@ -1,10 +1,13 @@
 from pathlib import Path
+import json
 import sqlite3
+from typing import List
 
 import pytest
 import sqlite_vec
 
 from src.RAG import RAG, RagError
+from Algorithm.Match import ChunkKey, DatabaseBM25Index
 from src.SLM.embedding import Embedder
 
 
@@ -42,6 +45,61 @@ def test_search_normalizes_user_query(
 
     assert len(results) == 1
     assert results[0].file_path == str(source.resolve())
+
+
+def test_search_dataset_batches_uncached_bm25_questions(
+        tmp_path: Path,
+        embedder: Embedder,
+        monkeypatch: pytest.MonkeyPatch,
+        ) -> None:
+    """Dataset retrieval should pass all cache misses to one BM25 batch."""
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    first_source = corpus / "first.md"
+    second_source = corpus / "second.md"
+    first_source.write_text("shared alpha", encoding="utf-8")
+    second_source.write_text("shared beta", encoding="utf-8")
+    dataset_path = tmp_path / "questions.json"
+    dataset_path.write_text(json.dumps({
+        "rag_questions": [
+            {"question_id": "one", "question": "shared alpha"},
+            {"question_id": "two", "question": "shared beta"},
+        ],
+    }), encoding="utf-8")
+
+    calls: list[list[list[str]]] = []
+    original_search_many = DatabaseBM25Index.search_many
+
+    def track_search_many(
+            matcher: DatabaseBM25Index,
+            queries: List[List[str]],
+            top_k: int = 10,
+            ) -> List[List[tuple[ChunkKey, float]]]:
+        calls.append(queries)
+        return original_search_many(matcher, queries, top_k)
+
+    monkeypatch.setattr(
+        DatabaseBM25Index, "search_many", track_search_many
+    )
+    rag = RAG(
+        tmp_path / "index.db",
+        corpus,
+        cache_directory=tmp_path / "cache",
+        embedder=embedder,
+    )
+    rag.index()
+
+    results = rag.search_dataset(dataset_path, 1)
+
+    assert len(calls) == 1
+    assert len(calls[0]) == 2
+    assert [result.question_id for result in results] == ["one", "two"]
+    assert results[0].retrieved_sources[0].file_path == str(
+        first_source.resolve()
+    )
+    assert results[1].retrieved_sources[0].file_path == str(
+        second_source.resolve()
+    )
 
 
 def test_search_returns_project_relative_corpus_paths(
