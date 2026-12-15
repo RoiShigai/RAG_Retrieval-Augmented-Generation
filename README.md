@@ -127,3 +127,4 @@ Simple method is the first implemented as a based RAG retrieving method. It cons
 - [Empirical Study](https://arxiv.org/abs/2605.04763?utm_source=chatgpt.com): Controlled Empirical Study by 'Xinjian Wu' teams from King's College London, about Chunking Strategy for Retrieval-Augmented Code Completion
 - [RAG techniques Evaluation](https://arxiv.org/pdf/2407.01219): Research paper that compare different RAG techniques for Indexing/Ranking and Retrieving
 - [LangChain LLM Application Deployment tutorial](https://apxml.com/courses/langchain-production-llm): LangChain tutorial for LLM deployment and has a special chapter for RAG deployment
+- [Deep explanation of BM25](https://zilliz.com/learn/mastering-bm25-a-deep-dive-into-the-algorithm-and-application-in-milvus): Contain the whole BM25 details and explain each value and how we can fine tune them

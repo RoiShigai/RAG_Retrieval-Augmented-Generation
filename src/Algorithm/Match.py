@@ -24,7 +24,7 @@ class DatabaseBM25Index:
     def __init__(
             self,
             database: "DataBaseHandler",
-            k1: float = 1.5,
+            k1: float = 0.35,
             b: float = 0.25,
             exact_match_boost: float = 1.7) -> None:
         """Initialize a database-backed BM25 matcher."""
