@@ -26,7 +26,7 @@ class DatabaseBM25Index:
             database: "DataBaseHandler",
             k1: float = 0.35,
             b: float = 0.25,
-            exact_match_boost: float = 1.7) -> None:
+            exact_match_boost: float = 4.5) -> None:
         """Initialize a database-backed BM25 matcher."""
         self.__database = database
         self.k1 = k1
