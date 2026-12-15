@@ -98,6 +98,21 @@ def test_python_module_statements_are_indexed(tmp_path: Path) -> None:
     assert all("module" in chunk.tokens for chunk in chunks)
 
 
+def test_python_chunks_preserve_source_frequency_and_unique_context(
+        tmp_path: Path) -> None:
+    path = tmp_path / "frequency.py"
+    path.write_text(
+        "def process():\n    return cache + cache\n",
+        encoding="utf-8",
+    )
+
+    chunk = PythonChunker(200, IdGenerator()).chunk(path)[0]
+
+    assert chunk.tokens.count("cache") == 2
+    assert chunk.tokens.count("process") == 1
+    assert chunk.tokens.count("python") == 1
+
+
 def test_split_function_chunks_keep_function_context(tmp_path: Path) -> None:
     path = tmp_path / "loader.py"
     path.write_text(
@@ -192,7 +207,9 @@ def test_text_chunker_splits_on_sentences_with_bounded_ranges(
     path = tmp_path / "sentences.txt"
     path.write_text(source)
 
-    chunks = TextChunker(25, IdGenerator()).chunk(path)
+    chunks = TextChunker(
+        25, IdGenerator(), overlap_ratio=0.0
+    ).chunk(path)
 
     assert len(chunks) > 1
     assert all(chunk.end - chunk.start <= 25 for chunk in chunks)
@@ -206,6 +223,85 @@ def test_text_chunker_splits_on_sentences_with_bounded_ranges(
         previous.end == current.start
         for previous, current in zip(chunks, chunks[1:])
     )
+
+
+def test_text_chunker_overlap_ratio_is_configurable(
+        tmp_path: Path) -> None:
+    path = tmp_path / "overlap.txt"
+    path.write_text("word " * 80, encoding="utf-8")
+
+    chunks_10 = TextChunker(
+        40, IdGenerator(), overlap_ratio=0.10
+    ).chunk(path)
+    chunks_15 = TextChunker(
+        40, IdGenerator(), overlap_ratio=0.15
+    ).chunk(path)
+    chunks_none = TextChunker(
+        40, IdGenerator(), overlap_ratio=0.0
+    ).chunk(path)
+
+    overlap_10 = chunks_10[0].end - chunks_10[1].start
+    overlap_15 = chunks_15[0].end - chunks_15[1].start
+    assert overlap_10 > 0
+    assert overlap_15 > overlap_10
+    assert all(
+        chunk.end - chunk.start <= 40
+        for chunk in [*chunks_10, *chunks_15]
+    )
+    assert chunks_none[0].end == chunks_none[1].start
+
+
+def test_text_tokenizer_preserves_duplicate_term_frequency() -> None:
+    tokenizer = TextTokenizer()
+
+    assert tokenizer.tokenize("signal signal signal") == [
+        "signal", "signal", "signal"
+    ]
+    assert tokenizer.tokenize_range(
+        "signal signal signal", 0, len("signal signal signal")
+    ) == ["signal", "signal", "signal"]
+
+
+def test_text_chunks_preserve_source_frequency_and_unique_context(
+        tmp_path: Path) -> None:
+    path = tmp_path / "sample.txt"
+    path.write_text("signal signal signal", encoding="utf-8")
+
+    chunk = TextChunker(100, IdGenerator()).chunk(path)[0]
+
+    assert chunk.tokens.count("signal") == 3
+    assert chunk.tokens.count("text") == 1
+
+
+def test_markdown_heading_context_does_not_duplicate_source_frequency(
+        tmp_path: Path) -> None:
+    path = tmp_path / "heading.md"
+    path.write_text("# Cache Cache\nBody text.\n", encoding="utf-8")
+
+    chunk = MarkDownChunker(
+        100, IdGenerator(), overlap_ratio=0.0
+    ).chunk(path)[0]
+
+    assert chunk.tokens.count("cache") == 2
+
+
+def test_markdown_overlap_ratio_is_configurable(tmp_path: Path) -> None:
+    path = tmp_path / "overlap.md"
+    path.write_text("x" * 500, encoding="utf-8")
+
+    chunks_10 = MarkDownChunker(
+        40, IdGenerator(), overlap_ratio=0.10
+    ).chunk(path)
+    chunks_15 = MarkDownChunker(
+        40, IdGenerator(), overlap_ratio=0.15
+    ).chunk(path)
+    chunks_none = MarkDownChunker(
+        40, IdGenerator(), overlap_ratio=0.0
+    ).chunk(path)
+
+    assert chunks_10[0].end - chunks_10[1].start == 4
+    assert chunks_15[0].end - chunks_15[1].start == 6
+    assert chunks_none[0].end == chunks_none[1].start
 
 
 def test_text_chunker_keeps_long_tokens_searchable(

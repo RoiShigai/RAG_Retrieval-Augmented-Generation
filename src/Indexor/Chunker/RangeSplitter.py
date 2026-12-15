@@ -2,6 +2,30 @@
 
 from typing import Iterator
 
+DEFAULT_OVERLAP_RATIO = 0.1
+
+
+def calculate_overlap(maximum: int, overlap_ratio: float) -> int:
+    """Return a bounded character overlap for a maximum chunk size.
+
+    Args:
+        maximum: Maximum number of characters in one chunk.
+        overlap_ratio: Fraction of the maximum chunk size to overlap.
+
+    Returns:
+        Overlap size in characters, or zero when overlap is disabled.
+
+    Raises:
+        ValueError: If the chunk size or overlap ratio is invalid.
+    """
+    if maximum <= 0:
+        raise ValueError("maximum must be greater than zero")
+    if not 0.0 <= overlap_ratio < 1.0:
+        raise ValueError("overlap_ratio must be between zero and one")
+    if overlap_ratio == 0.0 or maximum == 1:
+        return 0
+    return min(maximum - 1, max(1, int(maximum * overlap_ratio)))
+
 
 def split_source_ranges(
         source: str, start: int, end: int, maximum: int, overlap: int = 0

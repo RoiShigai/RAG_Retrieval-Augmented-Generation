@@ -21,18 +21,18 @@ class TextTokenizer:
     """Parse plain text into paragraph ranges and normalized search tokens."""
 
     def tokenize(self, source: str) -> List[str]:
-        """Return unique normalized tokens from a text string.
+        """Return normalized tokens while preserving source frequency.
 
         Args:
             source: Text to tokenize.
 
         Returns:
-            Normalized tokens in their original order.
+            Normalized tokens in source order, including repeated terms.
         """
-        return list(dict.fromkeys(tokenize_text(source)))
+        return tokenize_text(source)
 
     def tokenize_range(self, source: str, start: int, end: int) -> List[str]:
-        """Tokenize a source range while retaining identifiers at its edges.
+        """Tokenize a range while retaining edge identifiers and frequency.
 
         Args:
             source: Complete source text.
@@ -40,9 +40,9 @@ class TextTokenizer:
             end: Exclusive source character offset.
 
         Returns:
-            Unique normalized tokens intersecting the requested range.
+            Normalized tokens intersecting the range, including repeats.
         """
-        return list(dict.fromkeys(tokenize_range(source, start, end)))
+        return tokenize_range(source, start, end)
 
     def parse(self, source: str) -> List[TextSection]:
         """Return contiguous source ranges grouped by blank-line paragraphs.

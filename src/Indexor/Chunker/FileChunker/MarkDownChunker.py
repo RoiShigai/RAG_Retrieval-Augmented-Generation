@@ -2,7 +2,11 @@ from ..Tokenizer.MarkDownTokenizer import MarkDownTokenizer
 from ..Tokenizer.MarkDownTokenizer import MarkdownSection
 from ..Chunk import Chunk, IdGenerator, ChunkType
 from .FileChunker import FileChunker
-from ..RangeSplitter import split_source_ranges
+from ..RangeSplitter import (
+    DEFAULT_OVERLAP_RATIO,
+    calculate_overlap,
+    split_source_ranges,
+)
 from ..Tokenizer.TokenNormalizer import (
     add_context_tokens,
     tokenize_range,
@@ -13,18 +17,24 @@ from typing import List
 
 
 class MarkDownChunker(FileChunker):
+    def __init__(
+            self,
+            chunk_size: int,
+            id_generator: IdGenerator,
+            overlap_ratio: float = DEFAULT_OVERLAP_RATIO,
+            ) -> None:
+        """Create a Markdown chunker with configurable overlap.
 
-    __OVERLAP_RATIO = 10
-
-    def __init__(self, chunk_size: int, id_generator: IdGenerator) -> None:
-        """
-        Init method of the PythonFileCHunker class,
-            This method create an instance of the PythonTokenizer
+        Args:
+            chunk_size: Maximum number of source characters per chunk.
+            id_generator: Shared generator used to assign chunk identifiers.
+            overlap_ratio: Fraction of a chunk repeated in the next chunk.
         """
         if chunk_size <= 0:
             raise ValueError("chunk_size must be greater than zero")
         self.__id_generator = id_generator
         self.__max_chunk_size = chunk_size
+        self.__overlap = calculate_overlap(chunk_size, overlap_ratio)
         self.__tokenizer = MarkDownTokenizer()
 
     def chunk(self, path: Path) -> List[Chunk]:
@@ -158,7 +168,14 @@ class MarkDownChunker(FileChunker):
         """
         Return a chunk with the actual data
         """
-        heading_tokens = tokenize_text(" ".join(self.__heading_path(section)))
+        heading_tokens = list(dict.fromkeys(
+            tokenize_text(" ".join(self.__heading_path(section)))
+        ))
+        content_tokens = list(tokens)
+        seen_tokens = set(content_tokens)
+        heading_tokens = [
+            token for token in heading_tokens if token not in seen_tokens
+        ]
         return Chunk(
             id=self.__id_generator.next(),
             file_path=path,
@@ -167,7 +184,10 @@ class MarkDownChunker(FileChunker):
             chunk_type=chunk_type,
             parent_id=parent_id,
             tokens=add_context_tokens(
-                [*heading_tokens, *tokens], path.name, "", "markdown"
+                [*content_tokens, *heading_tokens],
+                path.name,
+                "",
+                "markdown",
             )
             )
 
@@ -181,12 +201,8 @@ class MarkDownChunker(FileChunker):
             parent_id: int | None) -> List[Chunk]:
         """Split an oversized Markdown leaf on lines and characters."""
         chunks: List[Chunk] = []
-        overlap = min(
-            self.__max_chunk_size - 1,
-            max(1, self.__max_chunk_size // self.__OVERLAP_RATIO),
-        )
         for chunk_start, chunk_end in split_source_ranges(
-                source, start, end, self.__max_chunk_size, overlap):
+                source, start, end, self.__max_chunk_size, self.__overlap):
             current_section = section
             if current_section is None:
                 current_section = MarkdownSection("", 0, start, end)

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from .Chunker.FileChunker.MarkDownChunker import MarkDownChunker
 from .Chunker.FileChunker.PythonChunker import PythonChunker
 from .Chunker.FileChunker.TextChunker import TextChunker
+from .Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
 from .Chunker.Chunk import IdGenerator, Chunk
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from SLM.embedding import Embedder
@@ -48,13 +49,15 @@ class Indexor:
             self,
             database: DataBaseHandler,
             embedder: Embedder | None = None,
-            chunk_size: int = MAX_CHUNK_SIZE) -> None:
+            chunk_size: int = MAX_CHUNK_SIZE,
+            overlap_ratio: float = DEFAULT_OVERLAP_RATIO) -> None:
         """Create an indexer with database and embedding dependencies.
 
         Args:
             database: Database used to check and persist indexed files.
             embedder: Optional model wrapper for document vectors.
             chunk_size: Maximum chunk size in source characters.
+            overlap_ratio: Fraction shared between Markdown and text chunks.
         """
         self.__database = database
         self.__embedder = embedder
@@ -62,8 +65,12 @@ class Indexor:
         self.start = time.perf_counter()
         self.__chunker = {
             ".py": PythonChunker(chunk_size, self.__id_generator),
-            ".md": MarkDownChunker(chunk_size, self.__id_generator),
-            ".txt": TextChunker(chunk_size, self.__id_generator)
+            ".md": MarkDownChunker(
+                chunk_size, self.__id_generator, overlap_ratio
+            ),
+            ".txt": TextChunker(
+                chunk_size, self.__id_generator, overlap_ratio
+            ),
         }
 
     def generate_chunks(

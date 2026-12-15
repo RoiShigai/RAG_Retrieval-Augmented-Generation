@@ -1,4 +1,5 @@
 from Indexor.Indexor import Indexor
+from Indexor.Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
 from Algorithm import DatabaseBM25Index
 from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
 from DataHandler import CacheHandler
@@ -67,7 +68,8 @@ class RAG:
     def index(
             self,
             corpus: Path | None = None,
-            max_chunk_size: int = 2000) -> None:
+            max_chunk_size: int = 2000,
+            overlap_ratio: float = DEFAULT_OVERLAP_RATIO) -> None:
         """
             Indexing method for the RAG. This method will launch
                 the indexor pipeline on a given corpus path and
@@ -78,6 +80,8 @@ class RAG:
                 corpus: Path | The path to the corpus that will be indexed
                 max_chunk_size: int | The maximum size* of text a Chunk
                     refers to
+                overlap_ratio: Fraction shared between Markdown and text
+                    chunks.
 
             *If not precise the max chunk size will be set to 2000 char
         """
@@ -86,6 +90,7 @@ class RAG:
             self.__database,
             self.__get_embedder() if self.__embedding_enabled else None,
             max_chunk_size,
+            overlap_ratio,
         )
         indexor.generate_chunks(selected_corpus, include_existing=False)
         self.__database.refresh_bm25_metadata()

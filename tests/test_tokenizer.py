@@ -47,8 +47,8 @@ def test_tokenize_05():
     )
 
     assert [
-        "this56", "a", "string67", "that", "555", "is", "being",
-        "tested",
+        "this56", "this", "56", "a", "string67", "string", "67",
+        "that", "555", "is", "being", "tested",
     ] == result
 
 
@@ -67,7 +67,7 @@ def test_python_tokenizer_01():
     result = tokenizer.tokenize(
         "def my_function(x): return x"
     )
-    assert ["my_function", "my", "function", "x"] == result
+    assert ["my_function", "my", "function", "x", "x"] == result
 
 
 def test_python_tokenizer_02():

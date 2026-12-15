@@ -5,6 +5,7 @@ SRCH_RES = data/dataset_answer.json
 RESP_DIR = data
 ARG1 = $(word 2, $(MAKECMDGOALS))
 EMBEDDING ?= False
+OVERLAP_RATIO ?= 0.20
 
 answer_data:
 	$(PYTHON) src answer_dataset --student_search_results_path=$(SRCH_RES) --save_directory=$(RESP_DIR)
@@ -13,7 +14,8 @@ search_data:
 	$(PYTHON) src search_dataset --dataset_path=$(ARG1) --k=10 --save_directory=$(SAVE_DIR)
 
 index:
-	$(PYTHON) src index --max_chunk_size=1000 --embedding=$(EMBEDDING)
+	$(PYTHON) src index --max_chunk_size=500 --embedding=$(EMBEDDING) \
+		--overlap_ratio=$(OVERLAP_RATIO)
 
 delete_cache:
 	rm -rf data/cache

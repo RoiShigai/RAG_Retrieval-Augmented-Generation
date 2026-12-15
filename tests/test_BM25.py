@@ -116,6 +116,9 @@ def test_persisted_index_has_same_ranking() -> None:
         original.token_stats,
         original.chunk_length,
         original.chunk_count,
+        k1=original.k1,
+        b=original.b,
+        exact_match_boost=original.exact_match_boost,
     )
 
     assert restored.search(["compiler", "python"], top_k=3) == (
@@ -139,3 +142,30 @@ def test_top_k_zero_returns_no_results() -> None:
     index.create_index([chunk_01, chunk_02, chunk_03])
 
     assert index.search(["compiler"], top_k=0) == []
+
+
+def test_repeated_source_terms_increase_bm25_term_frequency_score() -> None:
+    single_occurrence = Chunk(
+        id=1,
+        file_path="src/first.py",
+        start=0,
+        end=10,
+        chunk_type=ChunkType.PYTHON_MODULE,
+        parent_id=None,
+        tokens=["cache"],
+    )
+    repeated_occurrences = Chunk(
+        id=2,
+        file_path="src/second.py",
+        start=0,
+        end=30,
+        chunk_type=ChunkType.PYTHON_MODULE,
+        parent_id=None,
+        tokens=["cache", "cache", "cache"],
+    )
+    index = BM25Index()
+    index.create_index([single_occurrence, repeated_occurrences])
+
+    scores = index.score(["cache"])
+
+    assert scores[2] > scores[1]

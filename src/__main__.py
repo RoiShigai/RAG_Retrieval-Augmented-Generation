@@ -1,22 +1,31 @@
 from RAG import RAG
+from Indexor.Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
 from pathlib import Path
 from Helper import create_json_file
 import fire
 import sys
 
 
-def index(max_chunk_size: int = 2000, embedding: bool = False) -> None:
+def index(
+        max_chunk_size: int = 2000,
+        embedding: bool = False,
+        overlap_ratio: float = DEFAULT_OVERLAP_RATIO,
+        ) -> None:
     """Index a corpus using BM25 and, optionally, embeddings.
 
     Args:
         max_chunk_size: Maximum source characters in a chunk.
         embedding: Enable embedding generation and vector search.
+        overlap_ratio: Fraction shared between Markdown and text chunks.
     """
     rag = RAG(
         Path("data/processed/database.db"),
         embedding=embedding,
     )
-    rag.index(max_chunk_size=max_chunk_size)
+    rag.index(
+        max_chunk_size=max_chunk_size,
+        overlap_ratio=overlap_ratio,
+    )
 
 
 def search(query: str, k: int, embedding: bool = False) -> None:

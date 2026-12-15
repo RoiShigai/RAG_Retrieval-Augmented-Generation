@@ -3,7 +3,8 @@ from pathlib import Path
 from typing import List
 
 from ..Chunk import Chunk, ChunkType, IdGenerator
-from ..Tokenizer.TextTokenizer import TextSection, TextTokenizer
+from ..RangeSplitter import DEFAULT_OVERLAP_RATIO, calculate_overlap
+from ..Tokenizer.TextTokenizer import TextTokenizer
 from ..Tokenizer.TokenNormalizer import tokenize_text
 from .FileChunker import FileChunker
 
@@ -12,15 +13,20 @@ class TextChunker(FileChunker):
     """Chunk plain-text files while preserving paragraph and sentence units."""
 
     __SENTENCE_BOUNDARY = re.compile(r"[.!?][\"')\]]*\s+")
-    __SENTENCE_TERMINATOR = re.compile(r"[.!?][\"')\]]*$")
     __WHITESPACE_BOUNDARY = re.compile(r"\s+")
 
-    def __init__(self, chunk_size: int, id_generator: IdGenerator) -> None:
+    def __init__(
+            self,
+            chunk_size: int,
+            id_generator: IdGenerator,
+            overlap_ratio: float = DEFAULT_OVERLAP_RATIO,
+            ) -> None:
         """Create a chunker with a maximum source-character size.
 
         Args:
             chunk_size: Maximum number of source characters per chunk.
             id_generator: Shared generator used to assign chunk identifiers.
+            overlap_ratio: Fraction of each chunk shared with its successor.
 
         Raises:
             ValueError: If ``chunk_size`` is not positive.
@@ -29,6 +35,7 @@ class TextChunker(FileChunker):
             raise ValueError("chunk_size must be greater than zero")
         self.__id_generator = id_generator
         self.__max_chunk_size = chunk_size
+        self.__overlap = calculate_overlap(chunk_size, overlap_ratio)
         self.__tokenizer = TextTokenizer()
 
     def chunk(self, path: Path) -> List[Chunk]:
@@ -41,54 +48,11 @@ class TextChunker(FileChunker):
             Chunks covering the file's non-whitespace content.
         """
         source = path.read_text(encoding="utf-8")
-        sections = self.__tokenizer.parse(source)
-        chunks: List[Chunk] = []
-        pending_start: int | None = None
-        pending_end = 0
-
-        for section in sections:
-            if self.__is_oversized(section):
-                if pending_start is not None:
-                    chunks.append(self.__create_chunk(
-                        path, source, pending_start, pending_end
-                    ))
-                    pending_start = None
-                chunks.extend(self.__chunk_oversized_section(
-                    path, source, section
-                ))
-                continue
-
-            if pending_start is None:
-                pending_start = section.start
-                pending_end = section.end
-            elif section.end - pending_start <= self.__max_chunk_size:
-                pending_end = section.end
-            else:
-                chunks.append(self.__create_chunk(
-                    path, source, pending_start, pending_end
-                ))
-                pending_start = section.start
-                pending_end = section.end
-
-        if pending_start is not None:
-            chunks.append(self.__create_chunk(
-                path, source, pending_start, pending_end
-            ))
-        return chunks
-
-    def __is_oversized(self, section: TextSection) -> bool:
-        """Return whether a section exceeds the configured character limit."""
-        return section.end - section.start > self.__max_chunk_size
-
-    def __chunk_oversized_section(
-            self, path: Path, source: str, section: TextSection
-            ) -> List[Chunk]:
-        """Split an oversized section at sentence or whitespace boundaries."""
+        if not self.__tokenizer.parse(source):
+            return []
         return [
             self.__create_chunk(path, source, start, end)
-            for start, end in self.__split_range(
-                source, section.start, section.end
-            )
+            for start, end in self.__split_range(source, 0, len(source))
         ]
 
     def __split_range(
@@ -98,11 +62,42 @@ class TextChunker(FileChunker):
         ranges: List[tuple[int, int]] = []
         current = start
         while current < end:
-            limit = min(current + self.__max_chunk_size, end)
-            boundary = self.__find_boundary(source, current, limit)
+            if end - current <= self.__max_chunk_size:
+                boundary = end
+            else:
+                limit = current + self.__max_chunk_size
+                boundary = self.__find_boundary(source, current, limit)
             ranges.append((current, boundary))
-            current = boundary
+            if boundary == end:
+                break
+            current = self.__next_start(source, current, boundary)
         return ranges
+
+    def __next_start(self, source: str, start: int, end: int) -> int:
+        """Choose an overlapped start near a sentence or word boundary."""
+        if self.__overlap == 0:
+            return end
+
+        target = max(start + 1, end - self.__overlap)
+        sentence_start = self.__sentence_start(source, target, end)
+        if sentence_start is not None:
+            return sentence_start
+
+        word_start = target
+        while word_start > start and not source[word_start - 1].isspace():
+            word_start -= 1
+        if word_start == start and not source[start].isspace():
+            return end
+        return max(start + 1, word_start)
+
+    def __sentence_start(
+            self, source: str, target: int, end: int
+            ) -> int | None:
+        """Return a sentence boundary inside the overlap window, if present."""
+        for match in self.__SENTENCE_BOUNDARY.finditer(source, target, end):
+            if match.end() < end:
+                return match.end()
+        return None
 
     def __find_boundary(self, source: str, start: int, limit: int) -> int:
         """Choose the best available boundary no later than the size limit."""
@@ -111,9 +106,6 @@ class TextChunker(FileChunker):
             sentence_end = match.end()
         if sentence_end > start:
             return sentence_end
-        if limit == len(source) and self.__SENTENCE_TERMINATOR.search(
-                source, start, limit):
-            return limit
 
         whitespace_end = start
         for match in self.__WHITESPACE_BOUNDARY.finditer(

@@ -56,6 +56,23 @@ def test_generated_tokens_are_persisted_for_bm25_rebuild(
     database.close()
 
 
+def test_repeated_text_terms_keep_frequency_in_database(
+        tmp_path: Path) -> None:
+    database = DataBaseHandler(tmp_path / "index.db")
+    source = tmp_path / "repeated.txt"
+    source.write_text("cache cache cache", encoding="utf-8")
+
+    Indexor(database).generate_chunks(tmp_path)
+    database.refresh_bm25_metadata()
+    postings, _chunk_count, _token_length = database.get_bm25_postings(
+        ["cache"]
+    )
+
+    assert len(postings) == 1
+    assert postings[0][3] == 3
+    database.close()
+
+
 def test_indexing_mode_does_not_load_existing_chunks(
         tmp_path: Path, embedder: Embedder) -> None:
     database = DataBaseHandler(tmp_path / "index.db")
@@ -161,4 +178,29 @@ def test_embedding_batches_are_filled_across_files(
         sample_count, sample_count, sample_count
     ]
     connection.close()
+    database.close()
+
+
+def test_indexor_passes_overlap_ratio_to_text_chunkers(
+        tmp_path: Path) -> None:
+    database = DataBaseHandler(tmp_path / "index.db")
+    content = "word " * 80
+    markdown_path = tmp_path / "overlap.md"
+    text_path = tmp_path / "overlap.txt"
+    markdown_path.write_text(content, encoding="utf-8")
+    text_path.write_text(content, encoding="utf-8")
+
+    chunks = Indexor(
+        database, chunk_size=40, overlap_ratio=0.15
+    ).generate_chunks(tmp_path)
+
+    for path in (markdown_path, text_path):
+        file_chunks = sorted(
+            (chunk for chunk in chunks if chunk.file_path == path),
+            key=lambda chunk: chunk.start,
+        )
+        assert any(
+            current.start < previous.end
+            for previous, current in zip(file_chunks, file_chunks[1:])
+        )
     database.close()
