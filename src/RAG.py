@@ -184,14 +184,12 @@ class RAG:
                 List of MinimalSearchResults object
         """
         dataset_file = load_json_file(dataset_path)
-        print(dataset_file)
         dataset: List[UnansweredQuestion] = [
                 UnansweredQuestion.model_construct(
                     question=q["question"], question_id=q["question_id"]
                 )
                 for q in dataset_file["rag_questions"]
             ]
-        print(f"data set construct: {time.perf_counter() - self.start}")
         if self.__embedding_enabled:
             return [
                 MinimalSearchResults.model_construct(
@@ -221,9 +219,11 @@ class RAG:
             else:
                 results[index] = cached
 
+        print(f"start searching: {time.perf_counter() - self.start}")
         query_tokens = [
             [dataset[index].question] for index in missing_indexes
         ]
+        print(f"end searching: {time.perf_counter() - self.start}")
         matches_by_query = self.__bm25.search_many(query_tokens, k)
         for index, matches in zip(
                 missing_indexes, matches_by_query, strict=True):

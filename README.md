@@ -90,13 +90,30 @@ Text files are more simple in this corpus most of them are just requirement file
 
 Multiple retrieval method has been tested during the advancement of the project. We will list the mesured recall benchmarks of each with the time mesured using linux time command.
 
-### Simple Method
+### BM25 + TF-IDF
 
-Simple method is the first implemented as a based RAG retrieving method. It consist to only chunk the corpus with the various chunk method listed before depending on the file extension then producing a minimal result with the retrieved chunks.
+The BM25 Algorithm (BM25 Okapi or Best Matching 25) is classification algorithm used for retrieved relevent textual data for a specific query. This algorithm is often used in search engines and in lexical search in RAG. 
+
+**This algorithm combine:**
+- **Term frequency:** more term is present inside a document, more this document can be relevant.
+- **Inversed Term Frequency:** Give more weight to rare terms inside a batch of document, and penalize frequent words.
+- **Length Normalization:** Compare the length of a document to the average length of all documents so it can balance smaller documents with bigger one.
+
+This algorithm is good for fast classification and research but contains some drawbacks:
+- Ignores the term order inside of a document.
+- Cannot relevantly express the semantic of a document.
+
+In this RAG most of to maximize the BM25 result most of the work is made during the chunking. The algorithm is very sensible to match between terms present in the user query and terms present into a chunk.
+
+### Semantic Search
+
+Semantic Search is a search method that find results based on the meaning context, and intent begind a query rather than matching exact keywords.
+So with this definition we can see why it is a perfect fit in a RAG for the BM25 that hardly match the semantic of a document.
+
 
 ## Performance Analysis
 
-### Simple Method
+### BM25 Method
 
 #### Benchmarks
 
@@ -121,6 +138,16 @@ Simple method is the first implemented as a based RAG retrieving method. It cons
 | 99 | 33.3% | 45.5% | 54.5% | 60.6 % | 111.73s |
 
 
+## Challenges faced
+
+During the development of this project, multiple challenges where faced, in this section we will detail the most important one.
+
+### Query response and Database access
+
+The constraint of the subject was to retrieve all the document (chunks) for every 200 questions in less than 1min30. During the development of the project some observation occured around the retrieving of documents. Without caching, the each query could get around 1-4 seconds to retrieve the documents. This happened because of a architecture design issue, where the RAG was asking the Database for the needed tokens posting one query at the time. The access to the database and fetching the tokens could take around 2sec. This was a big time issue, for 100 questions it could take for the RAG 1min30+ to retrive the right document.
+
+The solution was simple, when a query arrive and no cached response exist, we load the token posting corresponding at the query as usual, but for multiple query, the RAG create a set of tokens, batching all query. With this set we can retrieve all the tokens needed to answer all the query in one Database access, with this optimization we pass from 2min+ for the whole 200 questions to 29 seconds. 
+The main bottleneck is still the tokens posting construction (around 5 to 10 sec), but the answer and chunks retrieving takes around 2 seconds for 200 queries.
 
 # Resources
 - [cAST Paper](https://arxiv.org/abs/2506.15655?utm_source=chatgpt.com): Research Paper by 'Yilin Zhan' for Code retrieval Strategy
