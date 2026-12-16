@@ -87,6 +87,7 @@ class RAG:
             *If not precise the max chunk size will be set to 2000 char
         """
         selected_corpus = self.__corpus if corpus is None else corpus.resolve()
+        print("Start indexing")
         indexor: Indexor = Indexor(
             self.__database,
             self.__get_embedder() if self.__embedding_enabled else None,

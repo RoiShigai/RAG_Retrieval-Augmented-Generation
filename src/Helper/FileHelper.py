@@ -12,4 +12,5 @@ def retrieve_text_from_source(source: MinimalSource) -> str:
         content = f.read(
                 int(source.last_character_index - source.first_character_index)
                 )
+        print(content)
     return content
