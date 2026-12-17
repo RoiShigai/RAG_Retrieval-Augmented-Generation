@@ -1,127 +1,89 @@
-from RAG import RAG
-from Indexor.Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
+"""Command-line entry point for corpus indexation."""
+
+import argparse
 from pathlib import Path
-from Helper import create_json_file
-import fire
-import sys
+
+from src.Database.Database import Database
+from src.Indexor.Embedding import SentenceTransformerEmbedder
+from src.Indexor.Indexor import Indexor
 
 
-def index(
-        max_chunk_size: int = 2000,
-        embedding: bool = False,
-        overlap_ratio: float = DEFAULT_OVERLAP_RATIO,
-        ) -> None:
-    """Index a corpus using BM25 and, optionally, embeddings.
+def build_argument_parser() -> argparse.ArgumentParser:
+    """Create the command-line options for indexing a corpus.
 
-    Args:
-        max_chunk_size: Maximum source characters in a chunk.
-        embedding: Enable embedding generation and vector search.
-        overlap_ratio: Fraction shared between Markdown and text chunks.
+    Returns:
+        Configured argument parser.
     """
-    rag = RAG(
-        Path("data/processed/database.db"),
-        embedding=embedding,
+    parser = argparse.ArgumentParser(
+        description="Build a Tantivy index, optionally with embeddings."
     )
-    rag.index(
-        max_chunk_size=max_chunk_size,
-        overlap_ratio=overlap_ratio,
+    parser.add_argument(
+        "--corpus",
+        type=Path,
+        default=Path("data/raw/vllm-0.10.1"),
+        help="Corpus directory containing Markdown, Python, and text files.",
     )
+    parser.add_argument(
+        "--database",
+        type=Path,
+        default=Path("data/processed/rag.db"),
+        help="SQLite database file used for chunks and vectors.",
+    )
+    parser.add_argument(
+        "--tantivy-index",
+        type=Path,
+        default=Path("data/processed/tantivy_index"),
+        help="Directory used for the Tantivy index.",
+    )
+    parser.add_argument(
+        "--chunk-size",
+        type=int,
+        default=2000,
+        help="Maximum source characters per chunk.",
+    )
+    parser.add_argument(
+        "--overlap-ratio",
+        type=float,
+        default=0.1,
+        help="Overlap fraction for Markdown and text chunks.",
+    )
+    parser.add_argument(
+        "--embeddings",
+        action="store_true",
+        help="Add document vectors; without this, only Tantivy is indexed.",
+    )
+    return parser
 
 
-def search(query: str, k: int, embedding: bool = False) -> None:
-    """Search for the most relevant chunks.
+def main() -> None:
+    """Run corpus indexation from the parsed command-line options.
 
-    Args:
-        query: User request to search for.
-        k: Maximum number of chunks to return.
-        embedding: Enable vector search for this request.
+    Returns:
+        ``None``.
     """
-    rag = RAG(
-        Path("data/processed/database.db"),
-        embedding=embedding,
-    )
-    res = rag.search(query, k)
-    print("result:")
-    for r in res:
-        print(r)
+    arguments = build_argument_parser().parse_args()
+    embedder = None
+    if arguments.embeddings:
+        embedder = SentenceTransformerEmbedder()
 
-
-def search_dataset(
-        dataset_path: str,
-        k: int,
-        save_directory: str,
-        embedding: bool = False,
-        ) -> None:
-    """Search a dataset and save its retrieval results.
-
-    Args:
-        dataset_path: Path to the questions dataset.
-        k: Maximum number of chunks to return per question.
-        save_directory: Directory where results are written.
-        embedding: Enable vector search for each question.
-    """
-    rag = RAG(
-        Path("data/processed/database.db"),
-        embedding=embedding,
-    )
-    answer = rag.search_dataset(
-        Path(dataset_path),
-        k,
-        Path(save_directory)
-    )
-    create_json_file(
-                Path(f"{save_directory}/dataset_answer.json"),
-                answer
-            )
-    print(
-            f"Dataset answer saved at '{save_directory}/dataset_answer.json'"
+    database = Database(arguments.database)
+    try:
+        indexor = Indexor(
+            database=database,
+            embedder=embedder,
+            chunk_size=arguments.chunk_size,
+            overlap_ratio=arguments.overlap_ratio,
+            tantivy_path=arguments.tantivy_index,
         )
+        indexor.generate_chunks(
+            arguments.corpus, include_existing=False
+        )
+        print("Indexation complete")
+        print(f"Chunks in database: {database.get_chunk_count()}")
+        print(f"Embedding vectors: {database.get_embedding_count()}")
+    finally:
+        database.close()
 
 
-def answer(query: str, k: int, embedding: bool = False) -> None:
-    """Answer one request using its retrieved context.
-
-    Args:
-        query: User request to answer.
-        k: Maximum number of chunks to retrieve.
-        embedding: Enable vector search during retrieval.
-    """
-    rag = RAG(
-        Path("data/processed/database.db"),
-        embedding=embedding,
-    )
-    rag.answer(query, k)
-
-
-def answer_dataset(
-        student_search_results_path: str,
-        save_directory: str) -> None:
-    """
-        Generate answers for a dataset,
-        Produce StudentSearchResultsAndAnswers JSON file
-    """
-    rag = RAG(Path("data/processed/database.db"))
-    rag.answer_dataset(
-        Path(student_search_results_path),
-        Path(save_directory)
-    )
-
-
-def evaluate(
-        student_search_results_path: str,
-        dataset_path: str) -> None:
-    ...
-
-
-def test() -> None:
-    rag = RAG(Path("data/processed/database.db"))
-    res = rag.search("How to install on linux machine ?", 5)
-    for r in res:
-        print(r)
-
-
-try:
-    fire.Fire()
-except (Exception) as e:
-    print(f"Catch {type(e).__name__}: {e}")
-    sys.exit()
+if __name__ == "__main__":
+    main()

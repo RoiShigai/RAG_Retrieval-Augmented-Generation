@@ -1,69 +1,66 @@
-from dataclasses import dataclass
-from .Chunker.FileChunker.MarkDownChunker import MarkDownChunker
-from .Chunker.FileChunker.PythonChunker import PythonChunker
-from .Chunker.FileChunker.TextChunker import TextChunker
-from .Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
-from .Chunker.Chunk import IdGenerator, Chunk
-from DataHandler.DatabaseHandler.DataBaseHandler import DataBaseHandler
-from SLM.embedding import Embedder
-from tqdm import tqdm  # type: ignore[import-untyped]
-from typing import List, Sequence, cast
-from pathlib import Path
-import time
+"""Coordinate file chunking, embeddings, SQLite, and Tantivy indexing."""
 
-MAX_CHUNK_SIZE = 500
+import hashlib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence
+
+from src.Chunker.Chunk import Chunk, IdGenerator
+from src.Chunker.FileChunker.FileChunker import FileChunker
+from src.Chunker.FileChunker.MarkDownChunker import MarkDownChunker
+from src.Chunker.FileChunker.PythonChunker import PythonChunker
+from src.Chunker.FileChunker.TextChunker import TextChunker
+from src.Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
+from src.Database.Database import Database
+from src.Indexor.Embedding import (
+    DocumentEmbedder,
+    EMBEDDING_DIMENSION,
+)
+from src.Indexor.TantivyIndex import TantivyIndex
+
 EMBEDDING_SAMPLE_SIZE = 224
 EMBEDDING_BATCH_SIZE = 384
+SUPPORTED_EXTENSION = {".py", ".md", ".txt"}
 
 
 @dataclass
 class _PendingFile:
-    """Hold one file until all its segment vectors are ready."""
+    """Keep a changed file until all its segment vectors are ready."""
 
     path: Path
+    source: str
+    content_hash: str
+    modified_timestamp: float
     chunks: list[Chunk]
-    vectors_by_chunk: list[dict[int, Sequence[float]]]
+    chunk_ids: list[str]
+    vector_groups: list[list[list[float]]] | None
     remaining_samples: int
-    replace_chunks: bool
 
 
 class Indexor:
-    """
-    Indexor Class Definition
-
-    The Indexor is one of the main core element of this RAG.
-
-    It will gather all the supported files starting from a given root folder
-        and Chunks them accordingly to the max chunk size given
-        by the user. If no chunk size has been define it will
-        be set at MAX_CHUNK_SIZE by default.
-
-    After the chunk phase, all of the chunk will get ranked using
-        the BM25 Algorithm and the Indexor will store all of the data
-        using reverse key into "project/data/processed"
-    """
-
-    SUPPORTED_EXTENSION: set[str] = {".py", ".md", ".txt"}
+    """Index supported source files into SQLite, SQLite-Vec, and Tantivy."""
 
     def __init__(
             self,
-            database: DataBaseHandler,
-            embedder: Embedder | None = None,
-            chunk_size: int = MAX_CHUNK_SIZE,
-            overlap_ratio: float = DEFAULT_OVERLAP_RATIO) -> None:
-        """Create an indexer with database and embedding dependencies.
+            database: Database,
+            embedder: DocumentEmbedder | None = None,
+            chunk_size: int = 2000,
+            overlap_ratio: float = DEFAULT_OVERLAP_RATIO,
+            tantivy_path: Path | None = None,
+            ) -> None:
+        """Prepare chunkers and storage backends for one indexing run.
 
         Args:
-            database: Database used to check and persist indexed files.
-            embedder: Optional model wrapper for document vectors.
+            database: SQLite database used to store index data.
+            embedder: Optional document embedder for SQLite-Vec vectors.
             chunk_size: Maximum chunk size in source characters.
-            overlap_ratio: Fraction shared between Markdown and text chunks.
+            overlap_ratio: Overlap for Markdown and text chunking.
+            tantivy_path: Tantivy directory, defaulting beside the database.
         """
         self.__database = database
         self.__embedder = embedder
         self.__id_generator = IdGenerator()
-        self.start = time.perf_counter()
-        self.__chunker = {
+        self.__chunkers: dict[str, FileChunker] = {
             ".py": PythonChunker(chunk_size, self.__id_generator),
             ".md": MarkDownChunker(
                 chunk_size, self.__id_generator, overlap_ratio
@@ -72,41 +69,48 @@ class Indexor:
                 chunk_size, self.__id_generator, overlap_ratio
             ),
         }
+        selected_tantivy_path = tantivy_path
+        if selected_tantivy_path is None:
+            selected_tantivy_path = database.database_path.with_name(
+                f"{database.database_path.stem}_tantivy"
+            )
+        self.__tantivy = TantivyIndex(selected_tantivy_path)
 
     def generate_chunks(
-            self, root_file: Path, include_existing: bool = True
-            ) -> List[Chunk]:
+            self,
+            root_file: Path,
+            include_existing: bool = True,
+            ) -> list[Chunk]:
         """
-        Main function for Indexing files into chunks.
-        This function will start to chunkenize every supported file
-            into chunks containing the appropriate metadata,
-            and return a chunk list of the corresponding root file.
+        Chunk and index every supported file under ``root_file``.
 
-        Parameter:
-            root_file: the directory where the Indexer will gather the files.
+        Args:
+            root_file: Corpus directory to scan recursively.
+            include_existing: Materialize and return all stored chunks after
+                indexing. Set false for database-native indexing.
 
-        Return:
-            include_existing: Whether to load unchanged chunks into the
-                returned list. Disable this for database-native indexing.
+        Returns:
+            All persisted chunks, or an empty list when materialization is off.
 
-            This function will return a list of chunks
+        Raises:
+            NotADirectoryError: If ``root_file`` is not a directory.
         """
-        fresh_chunks: dict[tuple[str, int], Chunk] = {}
-        pending_files: dict[Path, _PendingFile] = {}
+        corpus = root_file.resolve()
+        if not corpus.is_dir():
+            raise NotADirectoryError(corpus)
+
+        active_paths: set[str] = set()
+        pending_files: dict[str, _PendingFile] = {}
         batch_texts: list[str] = []
-        batch_owners: list[tuple[Path, int, int]] = []
-
-        for path in root_file.rglob("*"):
-            if path.is_file() and path.suffix in self.SUPPORTED_EXTENSION:
-                self.__index_file(
-                    root_file,
-                    path,
-                    include_existing,
-                    fresh_chunks,
-                    pending_files,
-                    batch_texts,
-                    batch_owners,
-                )
+        batch_owners: list[tuple[str, int]] = []
+        for path in corpus.rglob("*"):
+            if not path.is_file() or path.suffix not in SUPPORTED_EXTENSION:
+                continue
+            active_paths.add(str(path.resolve()))
+            print(f"process: {path}")
+            self.__queue_file(
+                path, pending_files, batch_texts, batch_owners
+            )
 
         if batch_texts:
             self.__embed_batch(batch_texts, batch_owners, pending_files)
@@ -114,129 +118,29 @@ class Indexor:
         if pending_files:
             raise RuntimeError("Some file embeddings were not completed")
 
-        if not include_existing:
-            return []
-        chunks_by_key = {
-            (chunk.file_path_hash, chunk.id): chunk
-            for chunk in self.__database.get_all_chunks()
-        }
-        chunks_by_key.update(fresh_chunks)
-        return list(chunks_by_key.values())
+        self.__database.mark_deleted_files(active_paths)
+        self.__tantivy.synchronize(self.__database.iter_pending_files())
+        self.__database.complete_pending_indexing()
+        if include_existing:
+            return self.__database.get_all_chunks()
+        return []
 
-    def __index_file(
+    def __queue_file(
             self,
-            root: Path,
             path: Path,
-            include_existing: bool,
-            fresh_chunks: dict[tuple[str, int], Chunk],
-            pending_files: dict[Path, _PendingFile],
+            pending_files: dict[str, _PendingFile],
             batch_texts: list[str],
-            batch_owners: list[tuple[Path, int, int]],
+            batch_owners: list[tuple[str, int]],
             ) -> None:
-        """Chunk a changed file and queue its text samples for embedding."""
-        print(f"processing: {path}")
-        modified = self.__database.check_file_modified(path)
-        metadata = self.__database.get_file_metadata(path)
-        if not modified:
-            self.__update_timestamp(path, metadata)
-            if self.__embedder is None or (
-                    self.__database.file_has_complete_embeddings(path)):
-                return
-            chunks = self.__database.get_file_chunks(path)
-            replace_chunks = False
-        else:
-            path_hash, content_hash = self.__database.get_file_identity(path)
-            self.__id_generator.reset()
-            chunks = self.__chunker[path.suffix].chunk(path)
-            self.__set_chunk_identity(
-                path_hash, content_hash, chunks, include_existing,
-                fresh_chunks
-            )
-            if self.__embedder is None:
-                self.__database.update_file_metadata(path)
-                self.__database.replace_file_chunks(path, chunks)
-                return
-            replace_chunks = True
-
-        pending_file, samples = self.__prepare_file(
-            root, path, chunks, replace_chunks
-        )
-        pending_files[path] = pending_file
-        self.__queue_samples(
-            samples,
-            pending_files,
-            batch_texts,
-            batch_owners,
-        )
-        self.__store_ready_files(pending_files)
-
-    def __set_chunk_identity(
-            self,
-            path_hash: str,
-            content_hash: str,
-            chunks: list[Chunk],
-            include_existing: bool,
-            fresh_chunks: dict[tuple[str, int], Chunk],
-            ) -> None:
-        """Attach stable file identity to new chunks."""
-        for chunk in tqdm(
-            iter(chunks), total=len(chunks),
-            bar_format="{n_fmt}/{total_fmt} | {l_bar}{bar}",
-            leave=False,
-            desc="Creating new chunks for Database",
-        ):
-            chunk.file_path_hash = path_hash
-            chunk.file_content_hash = content_hash
-            if include_existing:
-                fresh_chunks[(path_hash, chunk.id)] = chunk
-
-    def __prepare_file(
-            self,
-            root: Path,
-            path: Path,
-            chunks: list[Chunk],
-            replace_chunks: bool,
-            ) -> tuple[_PendingFile, list[tuple[str, tuple[Path, int, int]]]]:
-        """Format samples and record which parent chunk owns each one."""
-        source = path.read_text(encoding="utf-8")
-        try:
-            file_label = path.resolve().relative_to(
-                Path.cwd().resolve()
-            ).as_posix()
-        except ValueError:
-            file_label = path.relative_to(root).as_posix()
-
-        samples: list[tuple[str, tuple[Path, int, int]]] = []
-        vectors_by_chunk: list[dict[int, Sequence[float]]] = []
-        for chunk_index, chunk in enumerate(chunks):
-            chunk_text = source[chunk.start:chunk.end]
-            text_samples = self.__split_text(chunk_text)
-            vectors_by_chunk.append({})
-            samples.extend(
-                (
-                    f"file: {file_label} chunk: {chunk.chunk_type.value} "
-                    f"text: {sample}",
-                    (path, chunk_index, segment_index),
-                )
-                for segment_index, sample in enumerate(text_samples)
-            )
-        pending_file = _PendingFile(
-            path=path,
-            chunks=chunks,
-            vectors_by_chunk=vectors_by_chunk,
-            remaining_samples=len(samples),
-            replace_chunks=replace_chunks,
-        )
-        return pending_file, samples
-
-    def __queue_samples(
-            self,
-            samples: list[tuple[str, tuple[Path, int, int]]],
-            pending_files: dict[Path, _PendingFile],
-            batch_texts: list[str],
-            batch_owners: list[tuple[Path, int, int]],
-            ) -> None:
-        """Fill batches across files and save files when vectors are ready."""
+        """Prepare one changed file and queue its text segments."""
+        prepared = self.__prepare_file(path)
+        if prepared is None:
+            return
+        pending_file, samples = prepared
+        if pending_file.remaining_samples == 0:
+            self.__store_file(pending_file)
+            return
+        pending_files[str(path.resolve())] = pending_file
         for text, owner in samples:
             batch_texts.append(text)
             batch_owners.append(owner)
@@ -246,63 +150,124 @@ class Indexor:
                 batch_texts.clear()
                 batch_owners.clear()
 
+    def __prepare_file(
+            self, path: Path
+            ) -> tuple[
+                _PendingFile, list[tuple[str, tuple[str, int]]]
+            ] | None:
+        """Chunk a changed file and prepare its embedding samples."""
+        source = path.read_text(encoding="utf-8")
+        content_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        timestamp = path.stat().st_mtime
+        metadata = self.__database.get_file_metadata(path)
+        if metadata is not None and metadata.content_hash == content_hash:
+            if metadata.modified_timestamp != timestamp:
+                self.__database.update_file_timestamp(path, timestamp)
+            has_required_embeddings = (
+                self.__embedder is None or metadata.embeddings_indexed
+            )
+            if not metadata.deleted and has_required_embeddings:
+                return None
+
+        self.__id_generator.reset()
+        chunks = self.__chunkers[path.suffix].chunk(path)
+        path_hash = hashlib.sha256(
+            str(path.resolve()).encode("utf-8")
+        ).hexdigest()
+        for chunk in chunks:
+            chunk.file_path_hash = path_hash
+            chunk.file_content_hash = content_hash
+        chunk_ids = [
+            hashlib.sha256(
+                f"{path.resolve()}\0{chunk.id}".encode("utf-8")
+            ).hexdigest()
+            for chunk in chunks
+        ]
+        samples = self.__embedding_samples(path, chunks, source)
+        vector_groups: list[list[list[float]]] | None = None
+        if self.__embedder is not None:
+            vector_groups = [[] for _ in chunks]
+        pending_file = _PendingFile(
+            path=path,
+            source=source,
+            content_hash=content_hash,
+            modified_timestamp=timestamp,
+            chunks=chunks,
+            chunk_ids=chunk_ids,
+            vector_groups=vector_groups,
+            remaining_samples=len(samples),
+        )
+        return pending_file, samples
+
+    def __embedding_samples(
+            self, path: Path, chunks: Sequence[Chunk], source: str
+            ) -> list[tuple[str, tuple[str, int]]]:
+        """Split source ranges into 224-character model inputs."""
+        if self.__embedder is None:
+            return []
+        file_key = str(path.resolve())
+        samples: list[tuple[str, tuple[str, int]]] = []
+        for chunk_index, chunk in enumerate(chunks):
+            content = source[chunk.start:chunk.end]
+            for start in range(0, len(content), EMBEDDING_SAMPLE_SIZE):
+                samples.append((
+                    content[start:start + EMBEDDING_SAMPLE_SIZE],
+                    (file_key, chunk_index),
+                ))
+        return samples
+
     def __embed_batch(
             self,
-            texts: list[str],
-            owners: list[tuple[Path, int, int]],
-            pending_files: dict[Path, _PendingFile],
+            texts: Sequence[str],
+            owners: Sequence[tuple[str, int]],
+            pending_files: dict[str, _PendingFile],
             ) -> None:
-        """Embed one full batch and route vectors to their parent chunks."""
+        """Embed a shared batch and route vectors to their source chunks."""
         if self.__embedder is None:
             raise RuntimeError("An embedder is required for vector batches")
-        vectors = cast(
-            Sequence[Sequence[float]],
-            self.__embedder.embed_documents(texts),
-        )
-        if len(vectors) != len(owners):
-            raise ValueError("Every text sample must have one embedding")
-        for owner, vector in zip(owners, vectors):
-            path, chunk_index, segment_index = owner
-            pending_file = pending_files[path]
-            pending_file.vectors_by_chunk[chunk_index][segment_index] = vector
+        vectors = self.__embedder.embed_documents(list(texts))
+        self.__validate_vectors(texts, vectors)
+        for (file_key, chunk_index), vector in zip(
+                owners, vectors, strict=True):
+            pending_file = pending_files[file_key]
+            if pending_file.vector_groups is None:
+                raise RuntimeError("Embedding groups were not initialized")
+            pending_file.vector_groups[chunk_index].append(
+                [float(value) for value in vector]
+            )
             pending_file.remaining_samples -= 1
 
     def __store_ready_files(
-            self, pending_files: dict[Path, _PendingFile]) -> None:
-        """Persist files once all their segment vectors are available."""
+            self, pending_files: dict[str, _PendingFile]
+            ) -> None:
+        """Persist files after all their embedding batches finish."""
         ready_paths = [
-            path for path, pending_file in pending_files.items()
-            if pending_file.remaining_samples == 0
+            path for path, pending in pending_files.items()
+            if pending.remaining_samples == 0
         ]
         for path in ready_paths:
-            pending_file = pending_files[path]
-            grouped_vectors = [
-                [segments[index] for index in sorted(segments)]
-                for segments in pending_file.vectors_by_chunk
-            ]
-            if pending_file.replace_chunks:
-                self.__database.update_file_metadata(path)
-                self.__database.replace_file_chunks(
-                    path, pending_file.chunks, grouped_vectors
-                )
-            else:
-                self.__database.replace_file_embeddings(
-                    path, pending_file.chunks, grouped_vectors
-                )
-            del pending_files[path]
+            self.__store_file(pending_files.pop(path))
 
-    def __update_timestamp(
-            self, path: Path, metadata: dict[str, object] | None) -> None:
-        """Refresh metadata when an unchanged file's timestamp changed."""
-        if metadata is not None and path.stat().st_mtime != metadata[
-                "modified_timestamp"]:
-            self.__database.update_file_metadata(path)
+    def __store_file(self, pending_file: _PendingFile) -> None:
+        """Replace SQLite records for one fully prepared file."""
+        self.__database.replace_file(
+            pending_file.path,
+            pending_file.content_hash,
+            pending_file.modified_timestamp,
+            pending_file.source,
+            pending_file.chunks,
+            pending_file.chunk_ids,
+            pending_file.vector_groups,
+        )
 
-    def __split_text(self, text: str) -> list[str]:
-        """Split source text into bounded character windows."""
-        if not text:
-            return [""]
-        return [
-            text[start:start + EMBEDDING_SAMPLE_SIZE]
-            for start in range(0, len(text), EMBEDDING_SAMPLE_SIZE)
-        ]
+    @staticmethod
+    def __validate_vectors(
+            texts: Sequence[str], vectors: Sequence[Sequence[float]]
+            ) -> None:
+        """Reject incomplete or wrongly sized embedding batches."""
+        if len(texts) != len(vectors):
+            raise ValueError("Every embedding sample must have one vector")
+        if any(len(vector) != EMBEDDING_DIMENSION for vector in vectors):
+            raise ValueError(
+                f"Embeddings must have {EMBEDDING_DIMENSION} values"
+            )
