@@ -274,7 +274,7 @@ class Database:
         """Clear completed Tantivy work and remove deleted file records.
 
         Returns:
-            ``None``.
+            None.
         """
         deleted_ids = self.__db.execute(
             "SELECT m.embedding_id FROM chunk_embedding_map m "
@@ -339,7 +339,7 @@ class Database:
         """Close the SQLite connection.
 
         Returns:
-            ``None``.
+            None.
         """
         self.__db.close()
 

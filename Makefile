@@ -1,4 +1,4 @@
-PYTHON = uv run
+PYTHON = uv run -m
 DATABASE = data/processed/database.db
 SAVE_DIR = data
 SRCH_RES = data/dataset_answer.json
@@ -39,3 +39,5 @@ clean:
 
 fclean: clean delete_cache
 	rm -rf data/processed/database.db
+	rm -rf data/processed/rag.db
+	rm -rf data/processed/tantivy_index
