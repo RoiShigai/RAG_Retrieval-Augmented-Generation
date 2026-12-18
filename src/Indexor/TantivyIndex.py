@@ -5,7 +5,7 @@ from typing import Iterable
 
 import tantivy
 
-from src.Database.Database import PendingFile
+from Database.Database import PendingFile
 
 TANTIVY_HEAP_SIZE = 50_000_000
 

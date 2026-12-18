@@ -1,7 +1,7 @@
 """Command-line entry point for corpus indexation."""
 
 from pathlib import Path
-from .RAG import RAG
+from RAG import RAG
 import fire
 import sys
 

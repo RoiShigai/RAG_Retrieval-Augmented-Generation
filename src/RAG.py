@@ -1,9 +1,8 @@
-from .Indexor.Indexor import Indexor
-from .Database import Database
-from .DataHandler import CacheHandler
+from Indexor.Indexor import Indexor
+from Database import Database
 from pathlib import Path
 from typing import List, Sequence, cast
-from .Model import (
+from Model import (
     MinimalSource, MinimalSearchResults, MinimalAnswer, UnansweredQuestion,
 )
 import time
@@ -46,6 +45,7 @@ class RAG:
         if not self.__corpus.is_dir():
             raise NotADirectoryError(self.__corpus)
         self.__database = Database(database)
+        print("ihgfoqihfoiqwhfoiqhfoi")
         self.__cache = CacheHandler(cache_directory)
         self.__model = None
         self.__embedding_enabled = embedding

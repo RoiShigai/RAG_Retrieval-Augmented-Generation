@@ -9,7 +9,7 @@ from typing import Iterable, Sequence
 
 import sqlite_vec  # type: ignore[import-untyped]
 
-from src.Chunker.Chunk import Chunk, ChunkType
+from Chunker.Chunk import Chunk, ChunkType
 
 EMBEDDING_DIMENSION = 384
 
@@ -128,7 +128,7 @@ class Database:
             timestamp: Current source-file modification time.
 
         Returns:
-            ``None``.
+            None.
         """
         self.__db.execute(
             "UPDATE files SET modified_timestamp = ?, deleted = 0 "

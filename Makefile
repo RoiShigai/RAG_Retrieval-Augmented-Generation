@@ -1,4 +1,4 @@
-PYTHON = uv run -m
+PYTHON = uv run
 DATABASE = data/processed/database.db
 SAVE_DIR = data
 SRCH_RES = data/dataset_answer.json

@@ -5,18 +5,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from src.Chunker.Chunk import Chunk, IdGenerator
-from src.Chunker.FileChunker.FileChunker import FileChunker
-from src.Chunker.FileChunker.MarkDownChunker import MarkDownChunker
-from src.Chunker.FileChunker.PythonChunker import PythonChunker
-from src.Chunker.FileChunker.TextChunker import TextChunker
-from src.Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
-from src.Database.Database import Database
-from src.Indexor.Embedding import (
+from Chunker.Chunk import Chunk, IdGenerator
+from Chunker.FileChunker.FileChunker import FileChunker
+from Chunker.FileChunker.MarkDownChunker import MarkDownChunker
+from Chunker.FileChunker.PythonChunker import PythonChunker
+from Chunker.FileChunker.TextChunker import TextChunker
+from Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
+from Database.Database import Database
+from Indexor.Embedding import (
     DocumentEmbedder,
     EMBEDDING_DIMENSION,
 )
-from src.Indexor.TantivyIndex import TantivyIndex
+from Indexor.TantivyIndex import TantivyIndex
 
 EMBEDDING_SAMPLE_SIZE = 224
 EMBEDDING_BATCH_SIZE = 384
