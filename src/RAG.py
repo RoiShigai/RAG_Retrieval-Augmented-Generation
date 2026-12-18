@@ -1,5 +1,6 @@
 from Indexor.Indexor import Indexor
 from Database import Database
+from DataHandler.CacheHandler import CacheHandler
 from pathlib import Path
 from typing import List, Sequence, cast
 from Model import (
