@@ -8,7 +8,7 @@ import sys
 
 def index(
         max_chunk_size: int = 2000,
-        embedding: bool = False,
+        embedding: bool = True,
         overlap_ratio: float = 0.20,
         ) -> None:
     """Index a corpus using BM25 and, optionally, embeddings.
