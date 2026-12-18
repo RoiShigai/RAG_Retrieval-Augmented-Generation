@@ -5,7 +5,7 @@ SRCH_RES = data/dataset_answer.json
 RESP_DIR = data
 MOULINETTE = ./moulinette/moulinette
 
-EMBEDDING ?= False
+EMBEDDING ?= True
 OVERLAP_RATIO ?= 0.20
 CHUNK_SIZE ?= 800
 TOP_K ?= 10
