@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import hashlib
-import json
 from pathlib import Path
 import sqlite3
 from typing import Iterable, Sequence
@@ -205,6 +203,7 @@ class Database:
                     self.__insert_vectors(
                         chunk_ids[position], vector_groups[position]
                     )
+            self.__increment_revision()
 
     def mark_deleted_files(self, active_paths: set[str]) -> None:
         """Mark stored files absent from the current corpus as deleted.
@@ -227,6 +226,8 @@ class Database:
                 "WHERE file_path = ?",
                 missing_paths,
             )
+            if missing_paths:
+                self.__increment_revision()
 
     def iter_pending_files(self) -> Iterable[PendingFile]:
         """Yield files whose changes have not reached Tantivy yet.
@@ -283,6 +284,9 @@ class Database:
             "JOIN chunks c ON c.chunk_id = m.chunk_id "
             "JOIN files f ON f.file_path = c.file_path WHERE f.deleted = 1"
         ).fetchall()
+        pending_row = self.__db.execute(
+            "SELECT COUNT(*) FROM files WHERE needs_index = 1"
+        ).fetchone()
         with self.__db:
             self.__db.executemany(
                 "DELETE FROM chunk_vectors WHERE rowid = ?", deleted_ids
@@ -291,6 +295,8 @@ class Database:
             self.__db.execute(
                 "UPDATE files SET needs_index = 0 WHERE needs_index = 1"
             )
+            if pending_row is not None and pending_row[0] > 0:
+                self.__increment_revision()
 
     def get_all_chunks(self) -> list[Chunk]:
         """Return chunk metadata for all persisted source files.
@@ -444,24 +450,17 @@ class Database:
         ]
 
     def get_database_version(self) -> str:
-        """Return a stable digest that changes with indexed search data.
+        """Return the persistent revision for indexed search data.
 
         Returns:
-            SHA-256 digest of file, chunk, synchronization, and vector state.
+            Current database revision as a string.
         """
-        rows = self.__db.execute(
-            "SELECT f.file_path, f.content_hash, f.needs_index, f.deleted, "
-            "f.embeddings_indexed, c.chunk_id, c.start_offset, c.end_offset, "
-            "(SELECT COUNT(*) FROM chunk_embedding_map m "
-            "JOIN chunk_vectors v ON v.rowid = m.embedding_id "
-            "WHERE m.chunk_id = c.chunk_id) "
-            "FROM files f LEFT JOIN chunks c ON c.file_path = f.file_path "
-            "ORDER BY f.file_path, c.chunk_number"
-        ).fetchall()
-        digest = hashlib.sha256()
-        for row in rows:
-            digest.update(json.dumps(row, separators=(",", ":")).encode())
-        return digest.hexdigest()
+        row = self.__db.execute(
+            "SELECT revision FROM database_state WHERE id = 1"
+        ).fetchone()
+        if row is None:
+            raise RuntimeError("Database revision state is missing")
+        return str(row[0])
 
     def close(self) -> None:
         """Close the SQLite connection.
@@ -490,6 +489,10 @@ class Database:
                 needs_index INTEGER NOT NULL DEFAULT 1,
                 deleted INTEGER NOT NULL DEFAULT 0,
                 embeddings_indexed INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS database_state (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                revision INTEGER NOT NULL
             );
             CREATE TABLE IF NOT EXISTS chunks (
                 chunk_id TEXT PRIMARY KEY,
@@ -524,7 +527,16 @@ class Database:
             f"embedding float[{EMBEDDING_DIMENSION}] "
             "distance_metric=cosine)"
         )
+        self.__db.execute(
+            "INSERT OR IGNORE INTO database_state(id, revision) VALUES (1, 0)"
+        )
         self.__db.commit()
+
+    def __increment_revision(self) -> None:
+        """Increment the database revision inside the caller's transaction."""
+        self.__db.execute(
+            "UPDATE database_state SET revision = revision + 1 WHERE id = 1"
+        )
 
     def __ensure_embedding_state_column(self) -> None:
         """Add embedding completion state to databases from earlier runs."""

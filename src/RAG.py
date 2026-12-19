@@ -109,10 +109,20 @@ class RAG:
         """
         if k <= 0:
             return []
-        print(f"{round(time.perf_counter() - self.__start, 2)}: start query search")
+        print(
+            f"{round(time.perf_counter() - self.__start, 2)}: "
+            "start query search"
+        )
         cache_version = self.__get_cache_version()
         print(f"{round(time.perf_counter() - self.__start, 2)}: no cached...")
+        return self.__search_with_cache_version(query, k, cache_version)
 
+    def __search_with_cache_version(
+            self, query: str, k: int, cache_version: str
+            ) -> list[MinimalSource]:
+        """Search with a cache version already resolved by the caller."""
+        if k <= 0:
+            return []
         cached: list[MinimalSource] | None = self.__cache.get_search_result(
             query, k, cache_version
         )
@@ -132,15 +142,25 @@ class RAG:
                 query_embedding = self.__get_embedder().embed_query(query)
                 matches = self.__database.search_vectors(query_embedding, k)
         else:
-            print(f"{round(time.perf_counter() - self.__start, 2)}: start tantivy search")
+            print(
+                f"{round(time.perf_counter() - self.__start, 2)}: "
+                "start tantivy search"
+            )
             matches = self.__tantivy.search(query, k)
-            print(f"{round(time.perf_counter() - self.__start, 2)}: end tantivy search")
+            print(
+                f"{round(time.perf_counter() - self.__start, 2)}: "
+                "end tantivy search"
+            )
         sources = self.__sources_from_matches(matches)
-        print(f"{round(time.perf_counter() - self.__start, 2)}: retrieve source")
+        print(
+            f"{round(time.perf_counter() - self.__start, 2)}: retrieve source"
+        )
         self.__cache.store_search_result(
             query, k, cache_version, sources
         )
-        print(f"{round(time.perf_counter() - self.__start, 2)}: end query search")
+        print(
+            f"{round(time.perf_counter() - self.__start, 2)}: end query search"
+        )
         return sources
 
     def __get_embedder(self) -> RAGEmbedder:
@@ -217,19 +237,28 @@ class RAG:
         print(f"{round(time.perf_counter() - self.__start, 2)}: load dataset")
         dataset_file = load_json_file(dataset_path)
         raw_questions = dataset_file.get("rag_questions")
-        print(f"{round(time.perf_counter() - self.__start, 2)}: dataset loaded")
+        print(
+            f"{round(time.perf_counter() - self.__start, 2)}: dataset loaded"
+        )
         if not isinstance(raw_questions, list):
             raise ValueError("Dataset must contain a 'rag_questions' list")
         questions = [
             UnansweredQuestion.model_validate(question)
             for question in raw_questions
         ]
-        print(f"{round(time.perf_counter() - self.__start, 2)}: questions model")
+        print(
+            f"{round(time.perf_counter() - self.__start, 2)}: questions model"
+        )
+        cache_version = ""
+        if questions and k > 0:
+            cache_version = self.__get_cache_version()
         return [
             MinimalSearchResults(
                 question_id=question.question_id,
                 question=question.question,
-                retrieved_sources=self.search(question.question, k),
+                retrieved_sources=self.__search_with_cache_version(
+                    question.question, k, cache_version
+                ),
             )
             for question in questions
         ]

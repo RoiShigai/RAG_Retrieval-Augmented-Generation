@@ -1,12 +1,16 @@
 """Tests for the current cache-aware RAG retrieval modes."""
 
 from pathlib import Path
+import json
 from typing import Sequence
 
 import pytest
 
 from Database.Database import Database
+from Helper.Helper.JsonHandlerLib import create_json_file
 from Indexor.Embedding import RAGEmbedder
+from Indexor.Indexor import Indexor
+from Model import MinimalSearchResults
 from RAG import RAG, RagError
 from Indexor.TantivyIndex import TantivyIndex
 
@@ -133,6 +137,43 @@ def test_database_version_invalidates_cached_search_after_reindex(
     assert rag.search("alpha", 1) == []
 
 
+def test_database_revision_persists_and_advances_on_index_changes(
+        tmp_path: Path,
+        ) -> None:
+    """The revision survives reopening and changes only after index work."""
+    corpus = _create_corpus(tmp_path)
+    database_path = tmp_path / "index.db"
+    index_path = tmp_path / "tantivy"
+    database = Database(database_path)
+    initial_revision = database.get_database_version()
+    indexor = Indexor(database, tantivy_path=index_path)
+
+    try:
+        indexor.generate_chunks(corpus, include_existing=False)
+        indexed_revision = database.get_database_version()
+        assert int(indexed_revision) > int(initial_revision)
+        database.close()
+
+        database = Database(database_path)
+        assert database.get_database_version() == indexed_revision
+        indexor = Indexor(database, tantivy_path=index_path)
+        indexor.generate_chunks(corpus, include_existing=False)
+        assert database.get_database_version() == indexed_revision
+
+        (corpus / "alpha.txt").write_text(
+            "alpha topic changed", encoding="utf-8"
+        )
+        indexor.generate_chunks(corpus, include_existing=False)
+        changed_revision = database.get_database_version()
+        assert int(changed_revision) > int(indexed_revision)
+
+        (corpus / "beta.txt").unlink()
+        indexor.generate_chunks(corpus, include_existing=False)
+        assert int(database.get_database_version()) > int(changed_revision)
+    finally:
+        database.close()
+
+
 def test_embedding_mode_rejects_chunks_without_vectors(
         tmp_path: Path,
         ) -> None:
@@ -190,3 +231,85 @@ def test_database_vector_search_returns_chunks_in_distance_order(
 
     assert len(matches) == 2
     assert Path(ranked_chunks[0].file_path).name == "alpha.txt"
+
+
+@pytest.mark.parametrize("embedding", [False, True])
+def test_search_dataset_preserves_order_and_reuses_query_cache(
+        tmp_path: Path,
+        embedding: bool,
+        monkeypatch: pytest.MonkeyPatch,
+        ) -> None:
+    """Dataset retrieval uses search in order and caches repeated queries."""
+    corpus = _create_corpus(tmp_path)
+    dataset_path = tmp_path / "questions.json"
+    dataset_path.write_text(json.dumps({
+        "rag_questions": [
+            {"question_id": "beta-id", "question": "beta"},
+            {"question_id": "alpha-id", "question": "alpha"},
+            {"question_id": "beta-again", "question": "beta"},
+        ],
+    }), encoding="utf-8")
+    embedder = _SemanticEmbedder()
+    rag = RAG(
+        tmp_path / "index.db",
+        corpus,
+        tmp_path / "cache",
+        embedding=embedding,
+        tantivy_path=tmp_path / "tantivy",
+        embedder=embedder,
+    )
+    rag.index()
+    version_calls = 0
+    original_version = Database.get_database_version
+    tantivy_calls = 0
+    original_tantivy_search = TantivyIndex.search
+
+    def track_version(database: Database) -> str:
+        nonlocal version_calls
+        version_calls += 1
+        return original_version(database)
+
+    def track_tantivy_search(
+            index: TantivyIndex, query: str, top_k: int
+            ) -> list[tuple[str, float]]:
+        nonlocal tantivy_calls
+        tantivy_calls += 1
+        return original_tantivy_search(index, query, top_k)
+
+    monkeypatch.setattr(Database, "get_database_version", track_version)
+    monkeypatch.setattr(TantivyIndex, "search", track_tantivy_search)
+
+    results = rag.search_dataset(dataset_path, 1)
+
+    assert [result.question_id for result in results] == [
+        "beta-id", "alpha-id", "beta-again"
+    ]
+    assert [result.question for result in results] == [
+        "beta", "alpha", "beta"
+    ]
+    assert version_calls == 1
+    if embedding:
+        assert embedder.queries == ["beta", "alpha"]
+        assert tantivy_calls == 0
+    else:
+        assert tantivy_calls == 2
+        assert [Path(result.retrieved_sources[0].file_path).name
+                for result in results] == [
+            "beta.txt", "alpha.txt", "beta.txt"
+        ]
+
+
+def test_search_result_json_records_requested_k(tmp_path: Path) -> None:
+    """Dataset JSON output stores the caller's requested result size."""
+    output_path = tmp_path / "results" / "dataset_answer.json"
+    results = [MinimalSearchResults(
+        question_id="question-id",
+        question="question",
+        retrieved_sources=[],
+    )]
+
+    create_json_file(output_path, results, 4)
+
+    output = json.loads(output_path.read_text(encoding="utf-8"))
+    assert output["k"] == 4
+    assert output["search_results"][0]["question_id"] == "question-id"
