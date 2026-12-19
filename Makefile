@@ -5,7 +5,7 @@ SRCH_RES = data/dataset_answer.json
 RESP_DIR = data
 MOULINETTE = ./moulinette/moulinette
 
-EMBEDDING ?= False
+EMBEDDING ?= True
 OVERLAP_RATIO ?= 0.20
 CHUNK_SIZE ?= 1000
 TOP_K ?= 10
@@ -16,7 +16,7 @@ answer_data:
 	$(PYTHON) src answer_dataset --student_search_results_path=$(SRCH_RES) --save_directory=$(RESP_DIR)
 
 search_data:
-	$(PYTHON) src search_dataset --dataset_path=$(ARG1) --k=$(TOP_K) --save_directory=$(SAVE_DIR)
+	$(PYTHON) src search_dataset --dataset_path=$(ARG1) --k=$(TOP_K) --save_directory=$(SAVE_DIR) --embedding=$(EMBEDDING)
 
 index:
 	$(PYTHON) src index --max_chunk_size=$(CHUNK_SIZE) --embedding=$(EMBEDDING) \

@@ -170,11 +170,18 @@ class Indexor:
             has_required_embeddings = (
                 self.__embedder is None or metadata.embeddings_indexed
             )
-            if not metadata.deleted and has_required_embeddings:
+            if (
+                    not metadata.deleted
+                    and has_required_embeddings
+                    and not self.__database.file_has_empty_chunks(path)
+            ):
                 return None
 
         self.__id_generator.reset()
-        chunks = self.__chunkers[path.suffix].chunk(path)
+        chunks = [
+            chunk for chunk in self.__chunkers[path.suffix].chunk(path)
+            if chunk.end > chunk.start
+        ]
         path_hash = hashlib.sha256(
             str(path.resolve()).encode("utf-8")
         ).hexdigest()

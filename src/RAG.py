@@ -131,12 +131,13 @@ class RAG:
             print("cache result")
             return cached
         if self.__embedding_enabled:
+            print("Embedding")
             total_chunks, embedded_chunks = (
                 self.__database.get_chunk_vector_coverage()
             )
             if total_chunks and total_chunks != embedded_chunks:
                 raise RagError(
-                    "Each chunk must have their corresponding vectors"
+                    "Each non-empty chunk must have its corresponding vectors"
                 )
             matches: list[tuple[str, float]] = []
             if total_chunks:

@@ -12,6 +12,7 @@ import sqlite_vec
 from Chunker.Chunk import Chunk, ChunkType
 
 EMBEDDING_DIMENSION = 384
+SQLITE_VEC_MAX_K = 4096
 
 
 @dataclass(frozen=True)
@@ -375,27 +376,44 @@ class Database:
         return 0 if row is None else int(row[0])
 
     def get_chunk_vector_coverage(self) -> tuple[int, int]:
-        """Return active chunk count and count of chunks with stored vectors.
+        """Return non-empty chunk count and count with stored vectors.
 
         Returns:
-            A pair containing total active chunks and chunks with at least
-            one corresponding vector row.
+            A pair containing non-empty active chunks and chunks with at
+            least one corresponding vector row.
         """
         total_row = self.__db.execute(
             "SELECT COUNT(*) FROM chunks c JOIN files f "
-            "ON f.file_path = c.file_path WHERE f.deleted = 0"
+            "ON f.file_path = c.file_path WHERE f.deleted = 0 "
+            "AND c.start_offset < c.end_offset"
         ).fetchone()
         embedded_row = self.__db.execute(
             "SELECT COUNT(DISTINCT c.chunk_id) FROM chunks c "
             "JOIN files f ON f.file_path = c.file_path "
             "JOIN chunk_embedding_map m ON m.chunk_id = c.chunk_id "
             "JOIN chunk_vectors v ON v.rowid = m.embedding_id "
-            "WHERE f.deleted = 0"
+            "WHERE f.deleted = 0 AND c.start_offset < c.end_offset"
         ).fetchone()
         return (
             0 if total_row is None else int(total_row[0]),
             0 if embedded_row is None else int(embedded_row[0]),
         )
+
+    def file_has_empty_chunks(self, file_path: Path) -> bool:
+        """Return whether an indexed file contains an empty source range.
+
+        Args:
+            file_path: Indexed source file to inspect.
+
+        Returns:
+            ``True`` if the file has a zero-length or invalid chunk range.
+        """
+        row = self.__db.execute(
+            "SELECT 1 FROM chunks WHERE file_path = ? "
+            "AND start_offset >= end_offset LIMIT 1",
+            (str(file_path.resolve()),),
+        ).fetchone()
+        return row is not None
 
     def search_vectors(
             self,
@@ -423,6 +441,7 @@ class Database:
         embedding_count = self.get_embedding_count()
         if embedding_count == 0:
             return []
+        search_limit = min(embedding_count, SQLITE_VEC_MAX_K)
         rows = self.__db.execute(
             "SELECT c.chunk_id, MIN(v.distance) AS distance "
             "FROM chunk_vectors v "
@@ -433,10 +452,11 @@ class Database:
             "GROUP BY c.chunk_id ORDER BY distance LIMIT ?",
             (
                 sqlite_vec.serialize_float32(list(embedding)),
-                embedding_count,
+                search_limit,
                 top_k,
             ),
         ).fetchall()
+        print("BITE")
         return [(str(row[0]), float(row[1])) for row in rows]
 
     def get_chunks_by_ids(

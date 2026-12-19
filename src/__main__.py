@@ -61,6 +61,7 @@ def search_dataset(
         save_directory: Directory where results are written.
         embedding: Enable vector search for each question.
     """
+    print(f"embedding: {embedding}")
     rag = RAG(
         Path("data/processed/database.db"),
         embedding=embedding,

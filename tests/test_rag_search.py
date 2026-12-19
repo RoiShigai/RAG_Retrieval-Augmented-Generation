@@ -1,11 +1,13 @@
 """Tests for the current cache-aware RAG retrieval modes."""
 
 from pathlib import Path
+import hashlib
 import json
 from typing import NoReturn, Sequence
 
 import pytest
 
+from Chunker.Chunk import Chunk, ChunkType
 from Database.Database import Database
 from Helper.Helper.JsonHandlerLib import create_json_file
 from Indexor.Embedding import RAGEmbedder
@@ -271,6 +273,91 @@ def test_embedding_mode_rejects_chunks_without_vectors(
 
     with pytest.raises(RagError, match="corresponding vectors"):
         embedding_rag.search("alpha", 1)
+
+
+def test_embedding_index_repairs_legacy_empty_chunks(
+        tmp_path: Path,
+        ) -> None:
+    """Empty legacy chunks do not fail vector coverage and are replaced."""
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    source_path = corpus / "guide.txt"
+    source = "alpha topic"
+    source_path.write_text(source, encoding="utf-8")
+    database_path = tmp_path / "index.db"
+    database = Database(database_path)
+    database.replace_file(
+        source_path,
+        hashlib.sha256(source.encode("utf-8")).hexdigest(),
+        source_path.stat().st_mtime,
+        source,
+        [Chunk(
+            id=0,
+            file_path=source_path,
+            start=0,
+            end=0,
+            chunk_type=ChunkType.TEXT_SECTION,
+            parent_id=None,
+            tokens=["guide", "text"],
+        )],
+        ["legacy-empty"],
+        [[]],
+    )
+
+    assert database.get_chunk_vector_coverage() == (0, 0)
+    assert database.file_has_empty_chunks(source_path)
+    database.close()
+
+    rag = RAG(
+        database_path,
+        corpus,
+        embedding=True,
+        tantivy_path=tmp_path / "tantivy",
+        embedder=_SemanticEmbedder(),
+    )
+    rag.index()
+    repaired_database = Database(database_path)
+    try:
+        assert repaired_database.get_chunk_vector_coverage() == (1, 1)
+        assert not repaired_database.file_has_empty_chunks(source_path)
+    finally:
+        repaired_database.close()
+    assert len(rag.search("alpha", 1)) == 1
+
+
+def test_vector_search_caps_sqlite_vec_candidate_count(
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        ) -> None:
+    """Vector search stays under sqlite-vec's 4096-neighbor limit."""
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "guide.txt").write_text("alpha topic", encoding="utf-8")
+    database_path = tmp_path / "index.db"
+    rag = RAG(
+        database_path,
+        corpus,
+        embedding=True,
+        tantivy_path=tmp_path / "tantivy",
+        embedder=_SemanticEmbedder(),
+    )
+    rag.index()
+    database = Database(database_path)
+
+    def report_large_segment_count(_database: Database) -> int:
+        return 5000
+
+    monkeypatch.setattr(
+        Database, "get_embedding_count", report_large_segment_count
+    )
+    try:
+        matches = database.search_vectors(
+            [1.0, *([0.0] * 383)], 1
+        )
+    finally:
+        database.close()
+
+    assert len(matches) == 1
 
 
 def test_database_vector_search_returns_chunks_in_distance_order(
