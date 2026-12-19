@@ -13,7 +13,7 @@ from Chunker.FileChunker.TextChunker import TextChunker
 from Chunker.RangeSplitter import DEFAULT_OVERLAP_RATIO
 from Database.Database import Database
 from Indexor.Embedding import (
-    SentenceTransformerEmbedder,
+    DocumentEmbedder,
     EMBEDDING_DIMENSION,
 )
 from Indexor.TantivyIndex import TantivyIndex
@@ -43,7 +43,7 @@ class Indexor:
     def __init__(
             self,
             database: Database,
-            embedder: SentenceTransformerEmbedder | None = None,
+            embedder: DocumentEmbedder | None = None,
             chunk_size: int = 2000,
             overlap_ratio: float = DEFAULT_OVERLAP_RATIO,
             tantivy_path: Path | None = None,

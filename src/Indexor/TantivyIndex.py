@@ -65,6 +65,32 @@ class TantivyIndex:
             writer.rollback()
         return has_changes
 
+    def search(self, query: str, top_k: int) -> list[tuple[str, float]]:
+        """Return ranked chunk identifiers for a lexical query.
+
+        Args:
+            query: User request to search for.
+            top_k: Maximum number of chunks to return.
+
+        Returns:
+            Chunk identifiers paired with their Tantivy relevance scores.
+        """
+        if top_k <= 0 or not query.strip():
+            return []
+        self.__index.reload()
+        parsed_query, _errors = self.__index.parse_query_lenient(
+            query, ["tokens"]
+        )
+        searcher = self.__index.searcher()
+        result = searcher.search(parsed_query, limit=top_k)
+        matches: list[tuple[str, float]] = []
+        for score, address in result.hits:
+            document = searcher.doc(address)
+            chunk_id = document.get_first("chunk_id")
+            if isinstance(chunk_id, str):
+                matches.append((chunk_id, float(score)))
+        return matches
+
     @staticmethod
     def __create_schema() -> tantivy.Schema:
         """Build stored identifiers and the chunk text field."""

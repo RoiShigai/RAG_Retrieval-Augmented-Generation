@@ -7,7 +7,7 @@ EMBEDDING_DIMENSION = 384
 
 
 class DocumentEmbedder(Protocol):
-    """Describe the document-embedding operation used by the indexer."""
+    """Describe the normalized document-embedding operation."""
 
     def embed_documents(self, texts: list[str]) -> Sequence[Sequence[float]]:
         """Return one embedding vector for each input text.
@@ -17,6 +17,20 @@ class DocumentEmbedder(Protocol):
 
         Returns:
             One 384-dimensional vector per input.
+        """
+
+
+class RAGEmbedder(DocumentEmbedder, Protocol):
+    """Describe an embedder that supports indexing and query search."""
+
+    def embed_query(self, query: str) -> Sequence[float]:
+        """Return a normalized 384-dimensional vector for one query.
+
+        Args:
+            query: User request to encode.
+
+        Returns:
+            One normalized query vector.
         """
 
 
@@ -52,3 +66,20 @@ class SentenceTransformerEmbedder:
             show_progress_bar=False,
         )
         return cast(Sequence[Sequence[float]], vectors)
+
+    def embed_query(self, query: str) -> Sequence[float]:
+        """Return a normalized vector for a user query.
+
+        Args:
+            query: User request to encode.
+
+        Returns:
+            One normalized 384-dimensional vector.
+        """
+        vectors = self.__model.encode(
+            [query],
+            convert_to_numpy=True,
+            normalize_embeddings=True,
+            show_progress_bar=False,
+        )
+        return cast(Sequence[float], vectors[0])

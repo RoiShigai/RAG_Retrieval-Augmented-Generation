@@ -2,19 +2,19 @@ from Indexor.Indexor import Indexor
 from Database import Database
 from DataHandler.CacheHandler import CacheHandler
 from pathlib import Path
-from typing import List, Sequence, cast
-from Indexor.Embedding import SentenceTransformerEmbedder
-from Model import (
-    MinimalSource, MinimalSearchResults, MinimalAnswer, UnansweredQuestion,
-)
-import time
+from Indexor.Embedding import RAGEmbedder, SentenceTransformerEmbedder
+from Indexor.TantivyIndex import TantivyIndex
+from Model import MinimalSource
 
 
 TOP_K: int = 10
 
 
 class RagError(Exception):
+    """Represent an invalid retrieval configuration or index state."""
+
     def __init__(self, err: str) -> None:
+        """Create an error raised for invalid retrieval state."""
         super().__init__(err)
 
 
@@ -32,6 +32,8 @@ class RAG:
             corpus: Path = Path("data/raw/vllm-0.10.1"),
             cache_directory: Path = Path("data/cache"),
             embedding: bool = False,
+            tantivy_path: Path | None = None,
+            embedder: RAGEmbedder | None = None,
             ) -> None:
         """Initialize RAG dependencies.
 
@@ -39,10 +41,10 @@ class RAG:
             database: SQLite database path used by the RAG.
             corpus: Default directory to index.
             cache_directory: Directory used for query and answer caches.
-            embedder: Optional preloaded embedder, created lazily if omitted.
             embedding: Enable embedding indexing and vector search.
+            tantivy_path: Tantivy index directory used for indexing/search.
+            embedder: Optional preloaded document and query embedder.
         """
-        self.start = time.perf_counter()
         self.__corpus = corpus.resolve()
         if not self.__corpus.is_dir():
             raise NotADirectoryError(self.__corpus)
@@ -50,6 +52,12 @@ class RAG:
         self.__cache = CacheHandler(cache_directory)
         self.__model = None
         self.__embedding_enabled = embedding
+        self.__embedder = embedder
+        self.__tantivy_path = (
+            Path("data/processed/tantivy_index")
+            if tantivy_path is None else tantivy_path
+        )
+        self.__tantivy = TantivyIndex(self.__tantivy_path)
 
     def index(
             self,
@@ -75,10 +83,10 @@ class RAG:
         print("Start indexing")
         indexor: Indexor = Indexor(
             self.__database,
-            SentenceTransformerEmbedder() if self.__embedding_enabled else None,
+            self.__get_embedder() if self.__embedding_enabled else None,
             max_chunk_size,
             overlap_ratio,
-            Path("data/processed/tantivy_index")
+            self.__tantivy_path,
         )
         indexor.generate_chunks(selected_corpus, include_existing=False)
         print("End of Indexing...")
@@ -95,38 +103,72 @@ class RAG:
 
         Raises:
             RagError: If embedding retrieval is enabled but vectors are
-                missing or incomplete.
+                missing from any active chunk.
         """
         if k <= 0:
             return []
+        cache_version = self.__get_cache_version()
+        cached: list[MinimalSource] | None = self.__cache.get_search_result(
+            query, k, cache_version
+        )
+        if cached is not None:
+            print("cache result")
+            return cached
         if self.__embedding_enabled:
             total_chunks, embedded_chunks = (
                 self.__database.get_chunk_vector_coverage()
             )
-            if total_chunks == 0:
-                return []
-            if self.__database.get_embedding_count() == 0:
+            if total_chunks and total_chunks != embedded_chunks:
                 raise RagError(
-                    "Only BM25 chunks, need reindexing for hybrid retrieval"
+                    "Each chunk must have their corresponding vectors"
                 )
-        cache_version = self.__get_cache_version()
-        print(f"database version: {time.perf_counter() - self.start}")
-        cached = self.__cache.get_search_result(query, k, cache_version)
-        print(f"cache query: {time.perf_counter() - self.start}")
-        if cached is not None:
-            return cached
-        if self.__embedding_enabled:
-            query_embedding = self.__get_embedder().embed_query(query)
-            matches = self.__database.search_vectors(
-                cast(Sequence[float], query_embedding), k
-            )
+            matches: list[tuple[str, float]] = []
+            if total_chunks:
+                query_embedding = self.__get_embedder().embed_query(query)
+                matches = self.__database.search_vectors(query_embedding, k)
         else:
-            matches = self.__bm25.search([query], k)
+            matches = self.__tantivy.search(query, k)
         sources = self.__sources_from_matches(matches)
         self.__cache.store_search_result(
             query, k, cache_version, sources
         )
         return sources
+
+    def __get_embedder(self) -> RAGEmbedder:
+        """Load the configured embedder on its first use."""
+        if self.__embedder is None:
+            self.__embedder = SentenceTransformerEmbedder()
+        return self.__embedder
+
+    def __get_cache_version(self) -> str:
+        """Include database state and retrieval mode in cached results."""
+        mode = "embedding" if self.__embedding_enabled else "tantivy"
+        return f"{self.__database.get_database_version()}:search-v1:{mode}"
+
+    def __sources_from_matches(
+            self, matches: list[tuple[str, float]]
+            ) -> list[MinimalSource]:
+        """Convert ranked chunk matches to source ranges."""
+        chunks = self.__database.get_chunks_by_ids(
+            [chunk_id for chunk_id, _score in matches]
+        )
+        return [
+            MinimalSource(
+                file_path=self.__source_path(Path(chunk.file_path)),
+                first_character_index=chunk.start,
+                last_character_index=chunk.end,
+            )
+            for chunk in chunks
+        ]
+
+    @staticmethod
+    def __source_path(file_path: Path) -> str:
+        """Use a project-relative path when the source is inside the cwd."""
+        resolved_path = file_path.resolve()
+        try:
+            return resolved_path.relative_to(Path.cwd().resolve()).as_posix()
+        except ValueError:
+            return str(resolved_path)
 
 #   def __sources_from_matches(
 #           self, matches: list[tuple[ChunkKey, float]]
@@ -143,44 +185,44 @@ class RAG:
 #               last_character_index=chunk.end,
 #           ))
 #       return sources
-#
-#   def search_dataset(
-#           self,
-#           dataset_path: Path,
-#           k: int,
-#           save_directory: Path = Path("data/dataset")
-#           ) -> List[MinimalSearchResults]:
-#       """
-#           Read a given dataset containing User request and
-#               search the top K chunks to answers each request and
-#               return a list of MinimalSearchResults
-#
-#           Parameters:
-#               dataset_path: Path | the file path to the file containing
-#                   the user request
-#               k: int | the number of chunks retrieved to answer a question
-#               save_directory: Path | Path to the folder where
-#
-#           Return:
-#               List of MinimalSearchResults object
-#       """
-#       dataset_file = load_json_file(dataset_path)
-#       dataset: List[UnansweredQuestion] = [
-#               UnansweredQuestion.model_construct(
-#                   question=q["question"], question_id=q["question_id"]
-#               )
-#               for q in dataset_file["rag_questions"]
-#           ]
-#       if self.__embedding_enabled:
-#           return [
-#               MinimalSearchResults.model_construct(
-#                   question_id=question.question_id,
-#                   question=question.question,
-#                   retrieved_sources=self.search(question.question, k),
-#               )
-#               for question in dataset
-#           ]
-#       return self.__search_bm25_dataset(dataset, k)
+
+    def search_dataset(
+            self,
+            dataset_path: Path,
+            k: int,
+            save_directory: Path = Path("data/dataset")
+            ) -> List[MinimalSearchResults]:
+        """
+            Read a given dataset containing User request and
+                search the top K chunks to answers each request and
+                return a list of MinimalSearchResults
+  
+            Parameters:
+                dataset_path: Path | the file path to the file containing
+                    the user request
+                k: int | the number of chunks retrieved to answer a question
+                save_directory: Path | Path to the folder where
+  
+            Return:
+                List of MinimalSearchResults object
+        """
+        dataset_file = load_json_file(dataset_path)
+        dataset: List[UnansweredQuestion] = [
+                UnansweredQuestion.model_construct(
+                    question=q["question"], question_id=q["question_id"]
+                )
+                for q in dataset_file["rag_questions"]
+            ]
+        if self.__embedding_enabled:
+            return [
+                MinimalSearchResults.model_construct(
+                    question_id=question.question_id,
+                    question=question.question,
+                    retrieved_sources=self.search(question.question, k),
+                )
+                for question in dataset
+            ]
+        return self.__search_bm25_dataset(dataset, k)
 
 #   def __search_bm25_dataset(
 #           self, dataset: List[UnansweredQuestion], k: int

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
 from pathlib import Path
 import sqlite3
 from typing import Iterable, Sequence
 
-import sqlite_vec  # type: ignore[import-untyped]
+import sqlite_vec
 
 from Chunker.Chunk import Chunk, ChunkType
 
@@ -334,6 +336,132 @@ class Database:
             "SELECT COUNT(*) FROM chunk_embedding_map"
         ).fetchone()
         return 0 if row is None else int(row[0])
+
+    def get_chunk_vector_coverage(self) -> tuple[int, int]:
+        """Return active chunk count and count of chunks with stored vectors.
+
+        Returns:
+            A pair containing total active chunks and chunks with at least
+            one corresponding vector row.
+        """
+        total_row = self.__db.execute(
+            "SELECT COUNT(*) FROM chunks c JOIN files f "
+            "ON f.file_path = c.file_path WHERE f.deleted = 0"
+        ).fetchone()
+        embedded_row = self.__db.execute(
+            "SELECT COUNT(DISTINCT c.chunk_id) FROM chunks c "
+            "JOIN files f ON f.file_path = c.file_path "
+            "JOIN chunk_embedding_map m ON m.chunk_id = c.chunk_id "
+            "JOIN chunk_vectors v ON v.rowid = m.embedding_id "
+            "WHERE f.deleted = 0"
+        ).fetchone()
+        return (
+            0 if total_row is None else int(total_row[0]),
+            0 if embedded_row is None else int(embedded_row[0]),
+        )
+
+    def search_vectors(
+            self,
+            embedding: Sequence[float],
+            top_k: int,
+            ) -> list[tuple[str, float]]:
+        """Return chunks ranked by their closest stored segment vector.
+
+        Args:
+            embedding: Query vector with the indexed vector dimension.
+            top_k: Maximum number of chunks to return.
+
+        Returns:
+            Chunk identifiers paired with cosine distances, ascending.
+
+        Raises:
+            ValueError: If the query vector has an invalid dimension.
+        """
+        if len(embedding) != EMBEDDING_DIMENSION:
+            raise ValueError(
+                f"Embeddings must have {EMBEDDING_DIMENSION} values"
+            )
+        if top_k <= 0:
+            return []
+        embedding_count = self.get_embedding_count()
+        if embedding_count == 0:
+            return []
+        rows = self.__db.execute(
+            "SELECT c.chunk_id, MIN(v.distance) AS distance "
+            "FROM chunk_vectors v "
+            "JOIN chunk_embedding_map m ON m.embedding_id = v.rowid "
+            "JOIN chunks c ON c.chunk_id = m.chunk_id "
+            "JOIN files f ON f.file_path = c.file_path "
+            "WHERE v.embedding MATCH ? AND k = ? AND f.deleted = 0 "
+            "GROUP BY c.chunk_id ORDER BY distance LIMIT ?",
+            (
+                sqlite_vec.serialize_float32(list(embedding)),
+                embedding_count,
+                top_k,
+            ),
+        ).fetchall()
+        return [(str(row[0]), float(row[1])) for row in rows]
+
+    def get_chunks_by_ids(
+            self, chunk_ids: Sequence[str]
+            ) -> list[IndexedChunk]:
+        """Return active chunk records in the requested identifier order.
+
+        Args:
+            chunk_ids: Stable chunk identifiers to load.
+
+        Returns:
+            Matching active chunks in the same order as ``chunk_ids``.
+        """
+        if not chunk_ids:
+            return []
+        placeholders = ", ".join("?" for _ in chunk_ids)
+        rows = self.__db.execute(
+            "SELECT c.chunk_id, c.file_path, c.file_type, c.chunk_type, "
+            "c.chunk_number, c.start_offset, c.end_offset, c.parent_id, "
+            "c.search_text, c.raw_content FROM chunks c "
+            "JOIN files f ON f.file_path = c.file_path "
+            f"WHERE f.deleted = 0 AND c.chunk_id IN ({placeholders})",
+            tuple(chunk_ids),
+        ).fetchall()
+        chunks = {
+            str(row[0]): IndexedChunk(
+                chunk_id=row[0],
+                file_path=row[1],
+                file_type=row[2],
+                chunk_type=row[3],
+                chunk_number=row[4],
+                start=row[5],
+                end=row[6],
+                parent_id=row[7],
+                search_text=row[8],
+                content=row[9],
+            )
+            for row in rows
+        }
+        return [
+            chunks[chunk_id] for chunk_id in chunk_ids if chunk_id in chunks
+        ]
+
+    def get_database_version(self) -> str:
+        """Return a stable digest that changes with indexed search data.
+
+        Returns:
+            SHA-256 digest of file, chunk, synchronization, and vector state.
+        """
+        rows = self.__db.execute(
+            "SELECT f.file_path, f.content_hash, f.needs_index, f.deleted, "
+            "f.embeddings_indexed, c.chunk_id, c.start_offset, c.end_offset, "
+            "(SELECT COUNT(*) FROM chunk_embedding_map m "
+            "JOIN chunk_vectors v ON v.rowid = m.embedding_id "
+            "WHERE m.chunk_id = c.chunk_id) "
+            "FROM files f LEFT JOIN chunks c ON c.file_path = f.file_path "
+            "ORDER BY f.file_path, c.chunk_number"
+        ).fetchall()
+        digest = hashlib.sha256()
+        for row in rows:
+            digest.update(json.dumps(row, separators=(",", ":")).encode())
+        return digest.hexdigest()
 
     def close(self) -> None:
         """Close the SQLite connection.

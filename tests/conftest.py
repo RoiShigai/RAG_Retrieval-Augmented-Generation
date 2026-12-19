@@ -1,11 +1,8 @@
 import pytest
-import numpy as np
-from numpy.typing import NDArray
-
-from src.SLM.embedding import Embedder
+from Indexor.Embedding import RAGEmbedder
 
 
-class FakeEmbedder(Embedder):
+class FakeEmbedder:
     """Return fixed-size vectors without loading the external model."""
 
     def __init__(self) -> None:
@@ -13,17 +10,17 @@ class FakeEmbedder(Embedder):
         self.queries: list[str] = []
         self.batches: list[list[str]] = []
 
-    def embed_documents(self, texts: list[str]) -> NDArray[np.float32]:
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
         self.batches.append(list(texts))
         self.texts.extend(texts)
-        return np.zeros((len(texts), 384), dtype=np.float32)
+        return [[0.0] * 384 for _ in texts]
 
-    def embed_query(self, query: str) -> NDArray[np.float32]:
+    def embed_query(self, query: str) -> list[float]:
         self.queries.append(query)
-        return np.zeros(384, dtype=np.float32)
+        return [0.0] * 384
 
 
 @pytest.fixture
-def embedder() -> Embedder:
+def embedder() -> RAGEmbedder:
     """Provide an in-memory embedder for indexing tests."""
     return FakeEmbedder()

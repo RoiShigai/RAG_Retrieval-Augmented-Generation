@@ -58,7 +58,7 @@ class CacheHandler:
             query=query,
             k=k,
             database_version=database_version,
-            search_result=[source.model_dump() for source in search_result],
+            search_result=search_result,
         ), CacheDataType.SEARCH_RESULT)
 
     def store_answer(
@@ -73,7 +73,7 @@ class CacheHandler:
             query=query,
             k=k,
             database_version=database_version,
-            answer=answer.model_dump(),
+            answer=answer,
         ), CacheDataType.ANSWER)
 
     def __load(
