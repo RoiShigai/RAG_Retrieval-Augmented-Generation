@@ -7,7 +7,7 @@ MOULINETTE = ./moulinette/moulinette
 
 EMBEDDING ?= False
 OVERLAP_RATIO ?= 0.20
-CHUNK_SIZE ?= 800
+CHUNK_SIZE ?= 1000
 TOP_K ?= 10
 
 ARG1 = $(word 2, $(MAKECMDGOALS))

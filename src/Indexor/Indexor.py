@@ -119,8 +119,12 @@ class Indexor:
             raise RuntimeError("Some file embeddings were not completed")
 
         self.__database.mark_deleted_files(active_paths)
+        if self.__tantivy.requires_rebuild:
+            self.__database.mark_all_files_for_indexing()
+            self.__tantivy.rebuild()
         self.__tantivy.synchronize(self.__database.iter_pending_files())
         self.__database.complete_pending_indexing()
+        self.__tantivy.mark_schema_current()
         if include_existing:
             return self.__database.get_all_chunks()
         return []

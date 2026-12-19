@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import json
-from typing import Sequence
+from typing import NoReturn, Sequence
 
 import pytest
 
@@ -12,7 +12,11 @@ from Indexor.Embedding import RAGEmbedder
 from Indexor.Indexor import Indexor
 from Model import MinimalSearchResults
 from RAG import RAG, RagError
-from Indexor.TantivyIndex import TantivyIndex
+from Indexor.TantivyIndex import (
+    SCHEMA_VERSION_FILE,
+    TANTIVY_SCHEMA_VERSION,
+    TantivyIndex,
+)
 
 
 class _SemanticEmbedder:
@@ -62,14 +66,25 @@ def test_tantivy_search_returns_matching_source_and_uses_cache(
     calls = 0
     original_search = TantivyIndex.search
 
+    def reject_candidate_fetch(
+            _database: Database, _chunk_ids: Sequence[str]
+            ) -> NoReturn:
+        raise AssertionError("BM25 candidates should come from Tantivy")
+
     def track_search(
-            index: TantivyIndex, query: str, top_k: int
+            index: TantivyIndex,
+            query: str,
+            top_k: int,
+            database: Database,
             ) -> list[tuple[str, float]]:
         nonlocal calls
         calls += 1
-        return original_search(index, query, top_k)
+        return original_search(index, query, top_k, database)
 
     monkeypatch.setattr(TantivyIndex, "search", track_search)
+    monkeypatch.setattr(
+        Database, "get_chunks_by_ids", reject_candidate_fetch
+    )
     first = rag.search("alpha", 1)
     second = rag.search("alpha", 1)
 
@@ -79,6 +94,65 @@ def test_tantivy_search_returns_matching_source_and_uses_cache(
     assert first[0].first_character_index == 0
     assert first[0].last_character_index == len("alpha topic")
     assert calls == 1
+
+
+def test_index_rebuilds_legacy_tantivy_schema_from_database(
+        tmp_path: Path,
+        ) -> None:
+    """Indexing migrates an unstored-token Tantivy index from SQLite data."""
+    corpus = _create_corpus(tmp_path)
+    database_path = tmp_path / "index.db"
+    tantivy_path = tmp_path / "tantivy"
+    rag = RAG(
+        database_path,
+        corpus,
+        tantivy_path=tantivy_path,
+    )
+    rag.index()
+    version_path = tantivy_path / SCHEMA_VERSION_FILE
+    assert version_path.read_text(encoding="utf-8") == (
+        TANTIVY_SCHEMA_VERSION
+    )
+    version_path.unlink()
+
+    migrating_rag = RAG(
+        database_path,
+        corpus,
+        tantivy_path=tantivy_path,
+    )
+    migrating_rag.index()
+
+    assert version_path.read_text(encoding="utf-8") == (
+        TANTIVY_SCHEMA_VERSION
+    )
+    assert len(migrating_rag.search("alpha", 1)) == 1
+
+
+def test_tantivy_normalizes_identifiers_and_uses_legacy_term_boost(
+        tmp_path: Path,
+        ) -> None:
+    """Code identifiers split and non-stopwords outrank stopword matches."""
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "code.py").write_text(
+        "def getNumNewMatchedTokens():\n    return 1\n",
+        encoding="utf-8",
+    )
+    (corpus / "stop.txt").write_text("the", encoding="utf-8")
+    (corpus / "rare.txt").write_text("rareword", encoding="utf-8")
+    rag = RAG(
+        tmp_path / "index.db",
+        corpus,
+        tantivy_path=tmp_path / "tantivy",
+    )
+    rag.index()
+
+    identifier_results = rag.search("newMatched", 1)
+    weighted_results = rag.search("the rareword", 2)
+
+    assert identifier_results[0].file_path.endswith("code.py")
+    assert weighted_results[0].file_path.endswith("rare.txt")
+    assert weighted_results[1].file_path.endswith("stop.txt")
 
 
 def test_embedding_mode_is_vector_only_and_cache_is_mode_specific(
@@ -270,11 +344,14 @@ def test_search_dataset_preserves_order_and_reuses_query_cache(
         return original_version(database)
 
     def track_tantivy_search(
-            index: TantivyIndex, query: str, top_k: int
+            index: TantivyIndex,
+            query: str,
+            top_k: int,
+            database: Database,
             ) -> list[tuple[str, float]]:
         nonlocal tantivy_calls
         tantivy_calls += 1
-        return original_tantivy_search(index, query, top_k)
+        return original_tantivy_search(index, query, top_k, database)
 
     monkeypatch.setattr(Database, "get_database_version", track_version)
     monkeypatch.setattr(TantivyIndex, "search", track_tantivy_search)

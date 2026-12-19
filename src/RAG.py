@@ -91,6 +91,7 @@ class RAG:
             self.__tantivy_path,
         )
         indexor.generate_chunks(selected_corpus, include_existing=False)
+        self.__tantivy = TantivyIndex(self.__tantivy_path)
         print("End of Indexing...")
 
     def search(
@@ -146,7 +147,9 @@ class RAG:
                 f"{round(time.perf_counter() - self.__start, 2)}: "
                 "start tantivy search"
             )
-            matches = self.__tantivy.search(query, k)
+            matches = self.__tantivy.search(
+                query, k, self.__database
+            )
             print(
                 f"{round(time.perf_counter() - self.__start, 2)}: "
                 "end tantivy search"
@@ -178,16 +181,16 @@ class RAG:
             self, matches: list[tuple[str, float]]
             ) -> list[MinimalSource]:
         """Convert ranked chunk matches to source ranges."""
-        chunks = self.__database.get_chunks_by_ids(
+        source_ranges = self.__database.get_source_ranges_by_ids(
             [chunk_id for chunk_id, _score in matches]
         )
         return [
             MinimalSource(
-                file_path=self.__source_path(Path(chunk.file_path)),
-                first_character_index=chunk.start,
-                last_character_index=chunk.end,
+                file_path=self.__source_path(Path(source.file_path)),
+                first_character_index=source.start,
+                last_character_index=source.end,
             )
-            for chunk in chunks
+            for source in source_ranges
         ]
 
     @staticmethod

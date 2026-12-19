@@ -63,6 +63,23 @@ class IndexedChunk:
 
 
 @dataclass(frozen=True)
+class ChunkSourceRange:
+    """Store the minimal source data needed for search results.
+
+    Args:
+        chunk_id: Stable chunk identifier.
+        file_path: Absolute path of the source file.
+        start: Inclusive source offset.
+        end: Exclusive source offset.
+    """
+
+    chunk_id: str
+    file_path: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
 class PendingFile:
     """Hold a file whose Tantivy records need synchronization.
 
@@ -91,6 +108,7 @@ class Database:
         self.__db = sqlite3.connect(str(self.__database_path))
         self.__db.execute("PRAGMA foreign_keys = ON")
         self.__db.execute("PRAGMA journal_mode = WAL")
+        self.__bm25_corpus_stats: tuple[int, int] | None = None
         self.__load_vector_extension()
         self.__create_tables()
 
@@ -227,6 +245,19 @@ class Database:
                 missing_paths,
             )
             if missing_paths:
+                self.__increment_revision()
+
+    def mark_all_files_for_indexing(self) -> None:
+        """Mark every active file for a full Tantivy index rebuild."""
+        unchanged_count = self.__db.execute(
+            "SELECT COUNT(*) FROM files "
+            "WHERE deleted = 0 AND needs_index = 0"
+        ).fetchone()
+        with self.__db:
+            self.__db.execute(
+                "UPDATE files SET needs_index = 1 WHERE deleted = 0"
+            )
+            if unchanged_count is not None and unchanged_count[0] > 0:
                 self.__increment_revision()
 
     def iter_pending_files(self) -> Iterable[PendingFile]:
@@ -421,33 +452,94 @@ class Database:
         """
         if not chunk_ids:
             return []
-        placeholders = ", ".join("?" for _ in chunk_ids)
-        rows = self.__db.execute(
-            "SELECT c.chunk_id, c.file_path, c.file_type, c.chunk_type, "
-            "c.chunk_number, c.start_offset, c.end_offset, c.parent_id, "
-            "c.search_text, c.raw_content FROM chunks c "
-            "JOIN files f ON f.file_path = c.file_path "
-            f"WHERE f.deleted = 0 AND c.chunk_id IN ({placeholders})",
-            tuple(chunk_ids),
-        ).fetchall()
-        chunks = {
-            str(row[0]): IndexedChunk(
-                chunk_id=row[0],
-                file_path=row[1],
-                file_type=row[2],
-                chunk_type=row[3],
-                chunk_number=row[4],
-                start=row[5],
-                end=row[6],
-                parent_id=row[7],
-                search_text=row[8],
-                content=row[9],
-            )
-            for row in rows
-        }
+        chunks: dict[str, IndexedChunk] = {}
+        for offset in range(0, len(chunk_ids), 500):
+            batch = chunk_ids[offset:offset + 500]
+            placeholders = ", ".join("?" for _ in batch)
+            rows = self.__db.execute(
+                "SELECT c.chunk_id, c.file_path, c.file_type, c.chunk_type, "
+                "c.chunk_number, c.start_offset, c.end_offset, c.parent_id, "
+                "c.search_text, c.raw_content FROM chunks c "
+                "JOIN files f ON f.file_path = c.file_path "
+                f"WHERE f.deleted = 0 AND c.chunk_id IN ({placeholders})",
+                tuple(batch),
+            ).fetchall()
+            chunks.update({
+                str(row[0]): IndexedChunk(
+                    chunk_id=row[0],
+                    file_path=row[1],
+                    file_type=row[2],
+                    chunk_type=row[3],
+                    chunk_number=row[4],
+                    start=row[5],
+                    end=row[6],
+                    parent_id=row[7],
+                    search_text=row[8],
+                    content=row[9],
+                )
+                for row in rows
+            })
         return [
             chunks[chunk_id] for chunk_id in chunk_ids if chunk_id in chunks
         ]
+
+    def get_source_ranges_by_ids(
+            self, chunk_ids: Sequence[str]
+            ) -> list[ChunkSourceRange]:
+        """Return source ranges for active chunks in the requested order.
+
+        Args:
+            chunk_ids: Stable chunk identifiers to load.
+
+        Returns:
+            Matching source ranges in the same order as ``chunk_ids``.
+        """
+        if not chunk_ids:
+            return []
+        ranges: dict[str, ChunkSourceRange] = {}
+        for offset in range(0, len(chunk_ids), 500):
+            batch = chunk_ids[offset:offset + 500]
+            placeholders = ", ".join("?" for _ in batch)
+            rows = self.__db.execute(
+                "SELECT c.chunk_id, c.file_path, "
+                "c.start_offset, c.end_offset FROM chunks c "
+                "JOIN files f ON f.file_path = c.file_path "
+                f"WHERE f.deleted = 0 AND c.chunk_id IN ({placeholders})",
+                tuple(batch),
+            ).fetchall()
+            ranges.update({
+                str(row[0]): ChunkSourceRange(
+                    chunk_id=row[0],
+                    file_path=row[1],
+                    start=row[2],
+                    end=row[3],
+                )
+                for row in rows
+            })
+        return [
+            ranges[chunk_id] for chunk_id in chunk_ids if chunk_id in ranges
+        ]
+
+    def get_bm25_corpus_stats(self) -> tuple[int, int]:
+        """Return active chunk count and total normalized token count.
+
+        Returns:
+            Number of active chunks and their combined token length.
+        """
+        if self.__bm25_corpus_stats is None:
+            row = self.__db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(CASE "
+                "WHEN c.search_text = '' THEN 0 "
+                "ELSE LENGTH(c.search_text) - "
+                "LENGTH(REPLACE(c.search_text, ' ', '')) + 1 END), 0) "
+                "FROM chunks c JOIN files f ON f.file_path = c.file_path "
+                "WHERE f.deleted = 0"
+            ).fetchone()
+            self.__bm25_corpus_stats = (
+                0 if row is None else int(row[0]),
+                0 if row is None else int(row[1]),
+            )
+        return self.__bm25_corpus_stats
 
     def get_database_version(self) -> str:
         """Return the persistent revision for indexed search data.
@@ -537,6 +629,7 @@ class Database:
         self.__db.execute(
             "UPDATE database_state SET revision = revision + 1 WHERE id = 1"
         )
+        self.__bm25_corpus_stats = None
 
     def __ensure_embedding_state_column(self) -> None:
         """Add embedding completion state to databases from earlier runs."""
