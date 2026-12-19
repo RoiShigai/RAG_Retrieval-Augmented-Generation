@@ -77,11 +77,13 @@ class TantivyIndex:
         """
         if top_k <= 0 or not query.strip():
             return []
+        print("tantivy index")
         self.__index.reload()
         parsed_query, _errors = self.__index.parse_query_lenient(
             query, ["tokens"]
         )
         searcher = self.__index.searcher()
+        print("tantivy index end")
         result = searcher.search(parsed_query, limit=top_k)
         matches: list[tuple[str, float]] = []
         for score, address in result.hits:

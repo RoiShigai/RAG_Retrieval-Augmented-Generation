@@ -65,14 +65,15 @@ def search_dataset(
         Path("data/processed/database.db"),
         embedding=embedding,
     )
-    answer = rag.search_dataset(
+    search_results = rag.search_dataset(
         Path(dataset_path),
         k,
         Path(save_directory)
     )
     create_json_file(
                 Path(f"{save_directory}/dataset_answer.json"),
-                answer
+                search_results,
+                k,
             )
     print(
             f"Dataset answer saved at '{save_directory}/dataset_answer.json'"

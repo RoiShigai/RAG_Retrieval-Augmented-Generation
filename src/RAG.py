@@ -4,8 +4,9 @@ from DataHandler.CacheHandler import CacheHandler
 from pathlib import Path
 from Indexor.Embedding import RAGEmbedder, SentenceTransformerEmbedder
 from Indexor.TantivyIndex import TantivyIndex
-from Model import MinimalSource
-
+from Helper.Helper.JsonHandlerLib import load_json_file
+from Model import MinimalSearchResults, MinimalSource, UnansweredQuestion
+import time
 
 TOP_K: int = 10
 
@@ -58,6 +59,7 @@ class RAG:
             if tantivy_path is None else tantivy_path
         )
         self.__tantivy = TantivyIndex(self.__tantivy_path)
+        self.__start = time.perf_counter()
 
     def index(
             self,
@@ -107,7 +109,10 @@ class RAG:
         """
         if k <= 0:
             return []
+        print(f"{round(time.perf_counter() - self.__start, 2)}: start query search")
         cache_version = self.__get_cache_version()
+        print(f"{round(time.perf_counter() - self.__start, 2)}: no cached...")
+
         cached: list[MinimalSource] | None = self.__cache.get_search_result(
             query, k, cache_version
         )
@@ -127,11 +132,15 @@ class RAG:
                 query_embedding = self.__get_embedder().embed_query(query)
                 matches = self.__database.search_vectors(query_embedding, k)
         else:
+            print(f"{round(time.perf_counter() - self.__start, 2)}: start tantivy search")
             matches = self.__tantivy.search(query, k)
+            print(f"{round(time.perf_counter() - self.__start, 2)}: end tantivy search")
         sources = self.__sources_from_matches(matches)
+        print(f"{round(time.perf_counter() - self.__start, 2)}: retrieve source")
         self.__cache.store_search_result(
             query, k, cache_version, sources
         )
+        print(f"{round(time.perf_counter() - self.__start, 2)}: end query search")
         return sources
 
     def __get_embedder(self) -> RAGEmbedder:
@@ -191,83 +200,39 @@ class RAG:
             dataset_path: Path,
             k: int,
             save_directory: Path = Path("data/dataset")
-            ) -> List[MinimalSearchResults]:
-        """
-            Read a given dataset containing User request and
-                search the top K chunks to answers each request and
-                return a list of MinimalSearchResults
-  
-            Parameters:
-                dataset_path: Path | the file path to the file containing
-                    the user request
-                k: int | the number of chunks retrieved to answer a question
-                save_directory: Path | Path to the folder where
-  
-            Return:
-                List of MinimalSearchResults object
-        """
-        dataset_file = load_json_file(dataset_path)
-        dataset: List[UnansweredQuestion] = [
-                UnansweredQuestion.model_construct(
-                    question=q["question"], question_id=q["question_id"]
-                )
-                for q in dataset_file["rag_questions"]
-            ]
-        if self.__embedding_enabled:
-            return [
-                MinimalSearchResults.model_construct(
-                    question_id=question.question_id,
-                    question=question.question,
-                    retrieved_sources=self.search(question.question, k),
-                )
-                for question in dataset
-            ]
-        return self.__search_bm25_dataset(dataset, k)
+            ) -> list[MinimalSearchResults]:
+        """Search each dataset question using the configured retrieval mode.
 
-#   def __search_bm25_dataset(
-#           self, dataset: List[UnansweredQuestion], k: int
-#           ) -> List[MinimalSearchResults]:
-#       """Batch uncached BM25 questions and retain their input order."""
-#       cache_version = self.__get_cache_version()
-#       results: list[list[MinimalSource] | None] = [
-#           None for _ in dataset
-#       ]
-#       missing_indexes: list[int] = []
-#       for index, question in enumerate(dataset):
-#           cached = self.__cache.get_search_result(
-#               question.question, k, cache_version
-#           )
-#           if cached is None:
-#               missing_indexes.append(index)
-#           else:
-#               results[index] = cached
-#
-#       print(f"start searching: {time.perf_counter() - self.start}")
-#       query_tokens = [
-#           [dataset[index].question] for index in missing_indexes
-#       ]
-#       print(f"end searching: {time.perf_counter() - self.start}")
-#       matches_by_query = self.__bm25.search_many(query_tokens, k)
-#       for index, matches in zip(
-#               missing_indexes, matches_by_query, strict=True):
-#           question = dataset[index]
-#           sources = self.__sources_from_matches(matches)
-#           results[index] = sources
-#           self.__cache.store_search_result(
-#               question.question, k, cache_version, sources
-#           )
-#
-#       completed: List[MinimalSearchResults] = []
-#       for index, question in enumerate(dataset):
-#           result_sources = results[index]
-#           if result_sources is None:
-#               raise RuntimeError("Dataset search result was not populated")
-#           completed.append(MinimalSearchResults.model_construct(
-#               question_id=question.question_id,
-#               question=question.question,
-#               retrieved_sources=result_sources,
-#           ))
-#       return completed
+        Args:
+            dataset_path: JSON file containing a ``rag_questions`` list.
+            k: Maximum number of source chunks to retrieve per question.
+            save_directory: Retained for compatibility with existing callers.
+
+        Returns:
+            Search results in the same order as the input questions.
+
+        Raises:
+            ValueError: If the input does not contain a question list.
+        """
+        print(f"{round(time.perf_counter() - self.__start, 2)}: load dataset")
+        dataset_file = load_json_file(dataset_path)
+        raw_questions = dataset_file.get("rag_questions")
+        print(f"{round(time.perf_counter() - self.__start, 2)}: dataset loaded")
+        if not isinstance(raw_questions, list):
+            raise ValueError("Dataset must contain a 'rag_questions' list")
+        questions = [
+            UnansweredQuestion.model_validate(question)
+            for question in raw_questions
+        ]
+        print(f"{round(time.perf_counter() - self.__start, 2)}: questions model")
+        return [
+            MinimalSearchResults(
+                question_id=question.question_id,
+                question=question.question,
+                retrieved_sources=self.search(question.question, k),
+            )
+            for question in questions
+        ]
 #
 #   def answer(
 #           self,
